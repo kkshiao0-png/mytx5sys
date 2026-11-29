@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>台指 TX-1 看盤</title>
+<style>
+  :root {
+    --bg: #0e1521;
+    --card: #151e2d;
+    --line: #2a3547;
+    --text: #e8ebf1;
+    --muted: #8d99ad;
+    --gold: #d9b05a;
+    --gold-ink: #1b1608;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+  body { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+  [hidden] { display: none !important; }
+
+  .wrap { width: 100%; max-width: 420px; }
+  .brand { margin: 0 0 20px; font-size: 15px; color: var(--muted); letter-spacing: .04em; }
+
+  /* 通用卡片 */
+  .card { position: relative; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 28px 24px 24px; }
+  .card h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+  /* Pro 方案卡 */
+  .plan-tag { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--gold); }
+  .plan h1 { color: var(--gold); }
+  .plan hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+  .badge { position: absolute; top: -1px; right: 18px; background: var(--gold); color: var(--gold-ink);
+    font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 0 0 8px 8px; }
+  .features { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .features li { display: flex; gap: 10px; font-size: 15px; font-weight: 600; }
+  .features li::before { content: "✓"; color: var(--gold); font-weight: 700; }
+  .price { margin: 26px 0 18px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .price b { font-size: 34px; letter-spacing: -.01em; }
+  .price span { font-size: 13px; color: var(--muted); }
+  .price .was { font-size: 18px; font-weight: 600; color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
+
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    border: 0; border-radius: 10px; padding: 14px 16px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  .btn-gold { background: var(--gold); color: var(--gold-ink); }
+  .btn-white { background: #fff; color: #1f1f1f; }
+  .btn:focus-visible, .link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  .account { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .link { background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-decoration: underline; cursor: pointer; }
+  .msg { margin: 14px 0 0; min-height: 1.4em; font-size: 13px; color: #ff8d8d; }
+  .msg.ok { color: var(--muted); }
+
+  /* 序號兌換 */
+  .or { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; color: var(--muted); font-size: 12px; }
+  .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+  .redeem { display: flex; gap: 8px; }
+  .redeem input { flex: 1; min-width: 0; background: #0e1521; color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; font: inherit; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; }
+  .redeem input::placeholder { letter-spacing: 0; text-transform: none; }
+  .redeem input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .redeem input.plain { letter-spacing: .02em; text-transform: none; }
+  /* 序號 / 藍新訂單編號 切換 */
+  .seg { display: flex; gap: 3px; padding: 3px; margin: 0 0 10px; background: #0e1521;
+    border: 1px solid var(--line); border-radius: 10px; }
+  .seg button { flex: 1; border: 0; border-radius: 7px; padding: 8px 6px; background: transparent;
+    color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #1d2840; color: var(--text); }
+  .seg button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .btn-line { width: auto; flex: none; padding: 12px 16px; background: #1d2840; color: var(--text); border: 1px solid var(--line); }
+  .agree { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--muted); cursor: pointer; }
+  .agree input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--gold); }
+  .account.top { margin: 0 0 12px; font-size: 15px; align-items: center; }
+  .account.top .link { font-size: 15px; padding: 8px 4px; }
+  .foot { margin: 18px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); text-align: center; }
+  .note { margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+  .spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--gold);
+    animation: spin 0.9s linear infinite; margin: 0 auto 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .center { text-align: center; }
+  /* Google 官方登入按鈕 */
+  .gsi { min-height: 44px; display: flex; justify-content: center; }
+  .alt-login { display: block; margin: 14px auto 0; font-size: 13px; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="brand">台指 TX-1 看盤</p>
+
+  <!-- 載入中 -->
+  <section class="card center" data-view="loading">
+    <div class="spin" aria-hidden="true"></div>
+    <p id="loadingText">載入中…</p>
+  </section>
+
+  <!-- 登入 -->
+  <section class="card" data-view="login" hidden>
+    <h1>登入看盤系統</h1>
+    <p>使用 Google 帳戶登入，登入後可確認或開通 Pro 專業會員。</p>
+    <div style="height:22px"></div>
+    <div class="gsi" id="gsiBtn" hidden></div>
+    <button class="btn btn-white" id="btnLogin" type="button">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.5-5.8c-2 1.4-4.7 2.3-7.7 2.3-6.3 0-11.7-4-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+      使用 Google 帳戶登入
+    </button>
+    <button class="link alt-login" id="btnAltLogin" type="button" hidden>其他方式登入</button>
+    <p class="msg" id="loginMsg" role="alert"></p>
+  </section>
+
+  <!-- 關機維護 -->
+  <section class="card center" data-view="maint" hidden>
+    <div style="font-size:42px;line-height:1;margin-bottom:10px" aria-hidden="true">🛠️</div>
+    <h1>系統維護中</h1>
+    <p id="maintText" style="white-space:pre-wrap"></p>
+    <div id="maintCd" hidden style="font-size:clamp(18px, 5.6vw, 26px);font-weight:800;color:#f5d58a;font-variant-numeric:tabular-nums;letter-spacing:1px;margin-top:10px"></div>
+    <div style="height:18px"></div>
+    <button class="btn btn-gold" id="btnMaintRetry" type="button">重新檢查</button>
+    <p class="account" id="maintAcct" hidden><span id="acctMaint"></span><button class="link" id="btnLogoutMaint" type="button">登出</button></p>
+    <button class="link alt-login" id="btnMaintAdmin" type="button">管理員登入</button>
+  </section>
+
+  <!-- 裝置限制：此帳號同時在線的裝置已達上限 -->
+  <section class="card" data-view="blocked" hidden>
+    <h1>暫時無法進入</h1>
+    <p id="blockedText"></p>
+    <div style="height:22px"></div>
+    <button class="btn btn-gold" id="btnRetry" type="button">重新檢查</button>
+    <p class="account"><span id="acctBlocked"></span><button class="link" id="btnLogoutBlocked" type="button">登出</button></p>
+  </section>
+
+  <!-- 方案（已登入、尚未訂閱） -->
+  <section data-view="plan" hidden>
+    <p class="account top"><span id="acct"></span><button class="link" id="btnLogout" type="button">登出</button></p>
+    <div class="card plan">
+      <span class="badge">最受歡迎</span>
+      <p class="plan-tag">專業方案</p>
+      <h1>Pro 專業會員</h1>
+      <hr>
+      <ul class="features">
+        <li>指標：(1)台指期必來點 (2)順勢波段</li>
+        <li>社群：進出場邏輯&amp;討論</li>
+        <li>盤中即時觀察與提醒</li>
+        <li>交易檢討及經驗分享</li>
+        <li>不定期語音</li>
+        <li>風險控管</li>
+      </ul>
+      <div class="price"><b>NT$1688</b><span>/ 月・逐月訂閱</span></div>
+      <label class="agree"><input type="checkbox" id="agree"><span>我已閱讀並同意使用者條款、服務條款、隱私權政策與退款政策。</span></label>
+      <button class="btn btn-gold" id="btnSubscribe" type="button" disabled>開始訂閱</button>
+      <p class="msg" id="planMsg" role="alert"></p>
+
+      <div class="or" id="redeemTitle">或使用序號</div>
+      <div class="seg" role="group" aria-label="兌換方式">
+        <button type="button" data-mode="code" aria-pressed="true">序號</button>
+        <button type="button" data-mode="order" aria-pressed="false">藍新訂單編號</button>
+      </div>
+      <form class="redeem" id="redeemForm" autocomplete="off">
+        <input id="codeInput" type="text" inputmode="text" maxlength="24" placeholder="輸入序號" aria-label="序號" autocapitalize="characters" spellcheck="false">
+        <button class="btn btn-line" id="btnRedeem" type="submit">兌換</button>
+      </form>
+      <p class="msg" id="codeMsg" role="alert"></p>
+      <p class="note" id="redeemNote">序號僅限活動帳號使用，每組限用一次。<br>如有續約需求，仍需填寫表單審核。</p>
+    </div>
+  </section>
+
+  <p class="foot">免責聲明：本服務提供之指標與資訊僅供參考，不構成任何投資建議；投資有風險，盈虧請自行負責。</p>
+</div>
+
+<script>
+// 網站導向：直接轉到指定的網站（不顯示視窗）
+window.__showMove = function (dest) {
+  if (window.__moveShown) return; window.__moveShown = true; window.__moving = true;
+  location.replace(dest);
+};
+
+// 後台「網站導向」：要求改用另一個網站時顯示公告並轉過去
+// 網址加 ?stay=1 可留在本站測試，但只限管理員：還沒登入時先顯示登入頁，登入後確認是管理員才留下
+function stayWanted() {
+  if (new URLSearchParams(location.search).get('stay') === '1') return true;
+  try { return sessionStorage.getItem('siteStay') === '1'; } catch (e) { return false; }
+}
+function storedToken() {                         // Supabase 存在本機的登入 token（頁面一開始還沒載入 Supabase 時用）
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (/^sb-.*-auth-token$/.test(k)) { const v = JSON.parse(localStorage.getItem(k)); if (v && v.access_token) return v.access_token; }
+    }
+  } catch (e) {}
+  return '';
+}
+async function siteRedirect(token) {
+  try {
+    const stay = stayWanted();
+    if (stay) token = token || storedToken();
+    if (stay && !token) return false;            // 還沒登入：先登入，登入後再確認
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500);
+    const d = await fetch('/api/site' + (stay ? '?stay=1' : ''), {
+      cache:'no-store', signal: ctl.signal, headers: stay ? { Authorization: 'Bearer ' + token } : {},
+    }).then(r => r.json()).finally(() => clearTimeout(t));
+    window.__siteInfo = d;                          // 維護狀態等資訊，登入頁會用到
+    if (d && d.stay) { try { sessionStorage.setItem('siteStay', '1'); } catch (e) {} return false; }   // 管理員：留下
+    if (stay && d && d.login) return false;      // token 過期：登入後再確認
+    try { sessionStorage.removeItem('siteStay'); } catch (e) {}
+    if (d && d.redirect && d.redirect !== location.origin) {
+      const q = new URLSearchParams(location.search); q.delete('stay');
+      window.__showMove(d.redirect + location.pathname + (q.toString() ? '?' + q : '') + location.hash, d.notice);
+      return true;
+    }
+  } catch (e) { /* 查不到就留在本站，不能擋住登入 */ }
+  return false;
+}
+window.__siteCheck = siteRedirect();             // 最先執行，不等其他程式載入
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/dist/umd/supabase.js"></script>
+<script>
+// ▼▼ 只填「公開」的 URL 與 anon key（Supabase → Project Settings → API）。service_role key 絕對不能放這裡 ▼▼
+const SUPABASE_URL = 'https://ooqjmxtpvsyklxvshaey.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_dbKU3-mz9-8rE2xum7hCdQ_lHP1gJBb';
+// ▲▲
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+
+// 這個瀏覽器的裝置代號（同一個瀏覽器的多個分頁共用同一個）；後台設定裝置限制時用來辨識裝置
+function makeDeviceId() {
+  try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+  return 'd-' + Date.now().toString(16) + '-' + Math.random().toString(16).slice(2, 12);
+}
+const DEVICE_ID = (function () {
+  let d = null;
+  try { d = localStorage.getItem('deviceId'); } catch (e) {}
+  if (!d || !/^[A-Za-z0-9-]{8,64}$/.test(d)) {
+    d = makeDeviceId();
+    try { localStorage.setItem('deviceId', d); } catch (e) {}
+  }
+  window.__deviceId = d;      // 看盤頁（document.write 換頁後）也會讀這個值
+  return d;
+})();
+
+let blockInfo = null;
+
+function show(name) {
+  document.querySelectorAll('[data-view]').forEach(el => { el.hidden = el.dataset.view !== name; });
+}
+
+async function token() {
+  const { data } = await sb.auth.getSession();
+  return data.session ? data.session.access_token : null;
+}
+
+// 驗證通過就把整個頁面換成看盤介面
+async function tryOpenDashboard() {
+  const t = await token();
+  if (!t) return 'login';
+  const r = await fetch('/api/app', {
+    headers: { Authorization: 'Bearer ' + t, 'X-Device-Id': DEVICE_ID },
+    cache: 'no-store'
+  });
+  if (r.status === 401 || r.status === 410) {      // 這個網站已被後台關閉：轉到指定的網站
+    let j = {}; try { j = await r.clone().json(); } catch (e) {}
+    if (j.error === 'moved' && j.to) { window.__showMove(j.to + '/', j.notice); return 'moving'; }
+  }
+  if (r.status === 503) {                          // 關機維護中（管理員不會收到）
+    let j = {}; try { j = await r.clone().json(); } catch (e) {}
+    if (j.error === 'maintenance') { maintText = j.text || ''; maintUntil = j.until || null; return 'maint'; }
+  }
+  if (r.status === 401) return 'login';
+  if (r.status === 402) return 'plan';
+  if (r.status === 409) {
+    try { blockInfo = await r.json(); } catch (e) { blockInfo = {}; }
+    return 'blocked';
+  }
+  if (!r.ok) return 'error';
+  const html = await r.text();
+  document.open(); document.write(html); document.close();
+  return 'open';
+}
+
+// 登出：先釋放這台裝置的名額，再只登出目前這台（不影響其他裝置）
+async function doLogout() {
+  try {
+    const t = await token();
+    if (t) await fetch('/api/device', { method: 'DELETE', headers: { Authorization: 'Bearer ' + t, 'X-Device-Id': DEVICE_ID } });
+  } catch (e) {}
+  await sb.auth.signOut({ scope: 'local' });
+  show('login');
+}
+
+// ===== 關機維護畫面：每 30 秒檢查一次，結束後自動重新整理 =====
+let maintText = '', maintUntil = null, maintTimer = null;
+function __fmtTW(iso) {                     // 台灣時間：11/30（一）08:00
+  try {
+    var d = new Date(Date.parse(iso) + 8 * 3600e3), w = '日一二三四五六'.charAt(d.getUTCDay());
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getUTCMonth() + 1) + '/' + p(d.getUTCDate()) + '（' + w + '）' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+  } catch (e) { return ''; }
+}
+function fmtLeft(ms) {                           // 倒數：1 天 8 時 05 分 03 秒／19 時 23 分 45 秒／12 分 05 秒
+  if (!(ms > 0)) return '0 秒';
+  const t = Math.floor(ms / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
+  const p = n => String(n).padStart(2, '0');
+  return d ? d + ' 天 ' + h + ' 時 ' + p(m) + ' 分 ' + p(x) + ' 秒'
+    : h ? h + ' 時 ' + p(m) + ' 分 ' + p(x) + ' 秒'
+    : m ? m + ' 分 ' + p(x) + ' 秒' : x + ' 秒';
+}
+let maintCdTimer = null;
+function showMaint(text, email, until) {
+  $('maintText').textContent = (String(text || '').trim() || '系統維護中，暫停服務。\n維護時間為週六 00:00－週一 08:00，請稍後再回來。') +
+    (until ? '\n\n預計恢復時間：' + __fmtTW(until) : '');
+  $('maintAcct').hidden = !email; $('acctMaint').textContent = email || '';
+  $('btnMaintAdmin').hidden = !!email;
+  show('maint');
+  // 距離恢復運作的倒數（排程維護才有）
+  clearInterval(maintCdTimer);
+  const end = until ? Date.parse(until) : 0;
+  $('maintCd').hidden = !end;
+  if (end) {
+    const tick = () => { const left = end - Date.now(); $('maintCd').textContent = '剩餘 ' + fmtLeft(left); if (left < -5000) location.reload(); };
+    tick(); maintCdTimer = setInterval(tick, 1000);
+  }
+  clearInterval(maintTimer);
+  maintTimer = setInterval(async () => {
+    try {
+      const d = await fetch('/api/site', { cache: 'no-store' }).then(r => r.json());
+      if (d && !d.maintenance) location.reload();
+    } catch (e) {}
+  }, 30000);
+}
+
+async function boot() {
+  show('loading');
+  if (await window.__siteCheck) return;            // 正在轉往其他網站
+  const paid = new URLSearchParams(location.search).get('paid') === '1';
+  if (paid) history.replaceState(null, '', location.pathname);
+
+  const { data } = await sb.auth.getSession();
+  const mt = window.__siteInfo && window.__siteInfo.maintenance;
+  if (!data.session) return mt ? showMaint(mt.text, '', mt.until) : show('login');   // 維護中：還沒登入的人先看到維護畫面
+  if (stayWanted() && await siteRedirect(data.session.access_token)) return;   // 用 ?stay=1 的人登入後再確認是不是管理員
+
+  let state = await tryOpenDashboard();
+
+  // 剛從藍新付款回來：通知可能晚幾秒到，輪詢最多約 30 秒
+  if (state === 'plan' && paid) {
+    $('loadingText').textContent = '付款確認中，請稍候…';
+    show('loading');
+    for (let i = 0; i < 12 && state === 'plan'; i++) {
+      await new Promise(r => setTimeout(r, 2500));
+      state = await tryOpenDashboard();
+    }
+    if (state === 'plan') {
+      $('planMsg').className = 'msg ok';
+      $('planMsg').textContent = '尚未收到付款結果。若已完成付款，請稍後重新整理頁面。';
+    }
+  }
+
+  if (state === 'open' || state === 'moving') return;
+  if (state === 'maint') return showMaint(maintText, data.session.user.email || ' ', maintUntil);
+  if (state === 'plan') {
+    $('acct').textContent = data.session.user.email || '';
+    return show('plan');
+  }
+  if (state === 'blocked') {
+    const info = blockInfo || {};
+    $('blockedText').textContent = info.error === 'device_limit'
+      ? '此帳號同時在線的裝置已達上限（' + (info.limit || '') + ' 台）。請先在其他裝置按「登出」，或等其他裝置閒置 5 分鐘後再按「重新檢查」。'
+      : '裝置驗證失敗，請重新整理頁面後再試。';
+    $('acctBlocked').textContent = data.session.user.email || '';
+    return show('blocked');
+  }
+  if (state === 'login') { await sb.auth.signOut({ scope: 'local' }); return show('login'); }
+  $('loginMsg').textContent = '系統暫時無法使用，請稍後再試。';
+  show('login');
+}
+
+// ───── Google 官方登入按鈕 ─────
+// 在本網站直接跳出 Google 帳號選擇，不經過 supabase.co 網址；拿到 Google 的身分憑證後交給 Supabase 登入（同一個會員帳號）。
+// 沒設定 GOOGLE_CLIENT_ID、或 Google 按鈕載入失敗時，自動改用原本的登入方式。
+let gsiNonce = '';
+async function sha256Hex(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true; s.onload = ok; s.onerror = fail;
+    document.head.appendChild(s);
+  });
+}
+async function onGoogleCredential(resp) {
+  $('loginMsg').textContent = '';
+  $('loadingText').textContent = '登入中…'; show('loading');
+  const { error } = await sb.auth.signInWithIdToken({ provider:'google', token:resp.credential, nonce:gsiNonce });
+  if (error) {
+    show('login');
+    $('loginMsg').textContent = '登入失敗：' + error.message + '（可改按下方「其他方式登入」）';
+    setupGoogleButton(true);                       // 換一組新的 nonce 再讓使用者重試
+    return;
+  }
+  boot();
+}
+async function setupGoogleButton(retry) {
+  try {
+    if (!retry) {
+      const cfg = await fetch('/api/config', { cache:'no-store' }).then(r => r.json());
+      if (!cfg || !cfg.googleClientId) return;     // 沒設定 → 維持原本的登入按鈕
+      window.__gcid = cfg.googleClientId;
+      await Promise.race([
+        loadScript('https://accounts.google.com/gsi/client'),
+        new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 6000)),
+      ]);
+    }
+    if (!window.google || !google.accounts || !google.accounts.id) return;
+    gsiNonce = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) + Date.now().toString(36);
+    google.accounts.id.initialize({
+      client_id: window.__gcid,
+      callback: onGoogleCredential,
+      nonce: await sha256Hex(gsiNonce),            // Google 收到雜湊後的 nonce，Supabase 驗證原始 nonce
+      ux_mode: 'popup',
+      itp_support: true,
+      use_fedcm_for_button: true,
+    });
+    const box = $('gsiBtn'); box.textContent = '';
+    google.accounts.id.renderButton(box, {
+      type:'standard', theme:'outline', size:'large', text:'signin_with', shape:'rectangular',
+      logo_alignment:'center', locale:'zh-TW', width: Math.min(360, Math.max(220, box.parentElement.clientWidth - 48)),
+    });
+    box.hidden = false;
+    $('btnLogin').hidden = true;                   // 原本的按鈕改成備用連結
+    $('btnAltLogin').hidden = false;
+  } catch (e) {
+    console.warn('Google 官方登入按鈕無法使用，改用原本的登入方式', e);
+    $('gsiBtn').hidden = true; $('btnLogin').hidden = false; $('btnAltLogin').hidden = true;
+  }
+}
+$('btnAltLogin').addEventListener('click', () => $('btnLogin').click());
+setupGoogleButton();
+
+$('btnLogin').addEventListener('click', async () => {
+  $('btnLogin').disabled = true;
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + '/' }
+  });
+  if (error) { $('loginMsg').textContent = '登入失敗：' + error.message; $('btnLogin').disabled = false; }
+});
+
+$('btnLogout').addEventListener('click', doLogout);
+$('btnLogoutMaint').addEventListener('click', doLogout);
+$('btnMaintRetry').addEventListener('click', () => location.reload());
+$('btnMaintAdmin').addEventListener('click', () => { clearInterval(maintTimer); clearInterval(maintCdTimer); show('login'); });   // 維護中管理員仍可登入
+$('btnLogoutBlocked').addEventListener('click', doLogout);
+$('btnRetry').addEventListener('click', boot);
+
+// 訂閱：需先勾選同意條款，才會前往藍新商店頁（逐月訂閱，非自動續訂）
+const PAY_URL = 'https://core.newebpay.com/EPG/lionvip/y0JVuR';
+$('agree').addEventListener('change', () => { $('btnSubscribe').disabled = !$('agree').checked; $('planMsg').textContent = ''; });
+$('btnSubscribe').addEventListener('click', () => {
+  if (!$('agree').checked) { $('planMsg').className = 'msg'; $('planMsg').textContent = '請先勾選同意條款。'; return; }
+  location.href = PAY_URL;
+});
+
+// 兌換：可切換「序號」或「藍新訂單編號」，成功後重新檢查權限，直接進入看盤頁
+const REDEEM = {
+  code: {
+    title: '或使用序號', label: '序號', placeholder: '輸入序號', maxlength: 24, caps: 'characters',
+    note: '序號僅限活動帳號使用，每組限用一次。<br>如有續約需求，仍需填寫表單審核。',
+    clean: v => v.toUpperCase().replace(/[^A-Z0-9-]/g, ''),
+  },
+  order: {
+    title: '或使用藍新訂單編號', label: '藍新訂單編號', placeholder: '輸入藍新訂單編號', maxlength: 30, caps: 'off',
+    note: '請輸入藍新付款頁上方或付款成功通知信上的「訂單編號」（大小寫需相同）。<br>每筆訂單限兌換一次，有效期間為付款後 1 個月。',
+    clean: v => v.replace(/[^A-Za-z0-9_]/g, ''),
+  },
+};
+let redeemMode = 'code';
+
+function setRedeemMode(mode) {
+  redeemMode = mode;
+  const m = REDEEM[mode], input = $('codeInput');
+  document.querySelectorAll('.seg [data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  $('redeemTitle').textContent = m.title;
+  $('redeemNote').innerHTML = m.note;
+  input.value = '';
+  input.placeholder = m.placeholder;
+  input.maxLength = m.maxlength;
+  input.setAttribute('aria-label', m.label);
+  input.setAttribute('autocapitalize', m.caps);
+  input.classList.toggle('plain', mode === 'order');
+  $('codeMsg').className = 'msg'; $('codeMsg').textContent = '';
+}
+document.querySelectorAll('.seg [data-mode]').forEach(b =>
+  b.addEventListener('click', () => { setRedeemMode(b.dataset.mode); $('codeInput').focus(); }));
+
+$('codeInput').addEventListener('input', e => {
+  const el = e.target, pos = el.selectionStart, before = el.value.length;
+  el.value = REDEEM[redeemMode].clean(el.value);
+  const p = Math.max(0, pos - (before - el.value.length));
+  try { el.setSelectionRange(p, p); } catch (err) {}
+});
+
+const ORDER_ERRORS = {
+  not_found: '查無此訂單，請確認訂單編號是否正確。',
+  not_paid: '此訂單尚未付款成功。若剛完成付款，請稍候幾分鐘再試。',
+  refunded: '此訂單已退款或取消，無法兌換。',
+  too_old: '此訂單的使用期間已結束（付款後 1 個月內有效），如有疑問請聯繫客服。',
+  no_paytime: '此訂單無法確認付款時間，請聯繫客服協助開通。',
+  taken: '此訂單已兌換過（綁定其他帳號）。如有疑問請聯繫客服。',
+  already: '此訂單已兌換到你的帳號。',
+};
+
+$('redeemForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const btn = $('btnRedeem'), msg = $('codeMsg'), code = $('codeInput').value.trim();
+  const isOrder = redeemMode === 'order';
+  msg.className = 'msg'; msg.textContent = '';
+  if (!code) { msg.textContent = '請輸入' + REDEEM[redeemMode].label; return; }
+  btn.disabled = true;
+  try {
+    const t = await token();
+    const r = await fetch(isOrder ? '/api/redeem-order' : '/api/redeem', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+      body: JSON.stringify(isOrder ? { orderNo: code } : { code })
+    });
+    if (r.status === 401) { await sb.auth.signOut({ scope: 'local' }); return show('login'); }
+    if (r.ok) {
+      $('codeInput').value = '';
+      $('loadingText').textContent = '兌換成功，開啟中…';
+      show('loading');
+      await boot();
+      btn.disabled = false;
+      return;
+    }
+    if (isOrder) {
+      const j = await r.json().catch(() => ({}));
+      msg.textContent = r.status === 429 ? '嘗試次數過多，請 10 分鐘後再試。'
+        : r.status === 400 && j.error === 'invalid' ? '訂單編號格式不正確，請確認後再輸入。'
+        : j.error === 'too_old' && j.until ? '此訂單的使用期間已結束（' + j.paid + ' 付款，有效到 ' + j.until + '），如有疑問請聯繫客服。'
+        : ORDER_ERRORS[j.error] || '兌換失敗，請稍後再試。';
+      btn.disabled = false;
+      return;
+    }
+    msg.textContent = r.status === 400 ? '序號格式不正確，請確認後再輸入。'
+      : r.status === 404 ? '序號不存在或已被使用。'
+      : r.status === 429 ? '嘗試次數過多，請 10 分鐘後再試。'
+      : '兌換失敗，請稍後再試。';
+  } catch (e) {
+    msg.textContent = '兌換失敗，請稍後再試。';
+  }
+  btn.disabled = false;
+});
+
+boot();
+</script>
+</body>
+</html>

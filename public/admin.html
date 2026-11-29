@@ -1,0 +1,2648 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>管理後台</title>
+<style>
+:root { --bg:#0e1521; --card:#151e2d; --line:#2a3547; --text:#e8ebf1; --muted:#8d99ad; --gold:#d9b05a; --gold-ink:#1b1608; --ok:#3fb68b; --bad:#ff8d8d; color-scheme: dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  padding:calc(12px + env(safe-area-inset-top)) 12px calc(32px + env(safe-area-inset-bottom)); }
+.wrap { margin:0 auto; max-width:720px; }
+.wrap.detail { max-width:960px; }
+[hidden] { display:none !important; }
+a { color:var(--gold); }
+header { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px; }
+h1 { margin:0; font-size:20px; }
+.top { display:flex; align-items:center; gap:8px; }
+body .top .btn { min-height:38px; padding:6px 12px; font-size:14px; }
+.hsub { color:var(--muted); font-size:12px; margin:0 0 12px; word-break:break-all; }
+input, select { background:#0e1521; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font:inherit; font-size:16px; min-height:42px; }
+input[type=checkbox] { min-height:0; width:20px; height:20px; padding:0; }
+.btn { font:inherit; font-size:14px; font-weight:700; min-height:40px; padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:#1d2840; color:var(--text); cursor:pointer; }
+.btn:hover { background:#26334f; }
+.btn.gold { background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+.btn.danger { color:var(--bad); border-color:#5a2f37; }
+.btn.danger:hover { background:#3a1f26; }
+.btn.ghost { min-height:28px; padding:3px 8px; }
+.btn:disabled { opacity:.5; cursor:progress; }
+.btn:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, .head:focus-visible, summary:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+.chip { flex:none; min-height:34px; padding:5px 12px; font-size:13px; border-radius:99px; }
+.chip.sel { background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.note { color:var(--muted); font-size:12px; margin:0; line-height:1.7; }
+.err { color:var(--bad); min-height:1.3em; font-size:13px; margin:0; }
+details.box { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-top:12px; }
+details.box > summary { cursor:pointer; padding:13px 14px; font-weight:700; list-style:none; display:flex; justify-content:space-between; }
+details.box > summary::-webkit-details-marker { display:none; }
+details.box > summary::after { content:"▸"; color:var(--muted); }
+details.box[open] > summary::after { content:"▾"; }
+.inner { border-top:1px solid var(--line); padding:12px 14px 14px; display:grid; gap:12px; }
+#denied { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+
+#vS .bar {display:flex; gap:8px; margin-bottom:10px;}
+#vS .bar input {flex:1; min-width:0;}
+#vS .chips {display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px;}
+#vS .item {background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:8px; overflow:hidden;}
+#vS .item.open {border-color:#4a5a78;}
+#vS .head {display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; cursor:pointer;}
+#vS .email {font-weight:700; word-break:break-all;}
+#vS .meta {color:var(--muted); font-size:12px; margin-top:2px;}
+#vS .remain {font-weight:700; white-space:nowrap; text-align:right;}
+#vS .remain.ok {color:var(--ok);}
+#vS .remain.warn {color:var(--gold);}
+#vS .remain.dim {color:var(--muted);}
+#vS .remain small {display:block; font-weight:400; font-size:12px; color:var(--muted);}
+#vS .body {border-top:1px solid var(--line); padding:12px 14px 14px; display:grid; gap:12px;}
+#vS .edit {display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;}
+#vS .fld {display:grid; gap:4px; font-size:12px; color:var(--muted);}
+#vS .fld input {width:160px;}
+#vS .fld.n input {width:92px;}
+#vS .acts {display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:8px;}
+#vS .adds {display:flex; gap:6px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:12px;}
+#vS .adds .btn {min-height:34px; padding:4px 12px; font-size:13px; border-radius:99px;}
+#vS .empty {color:var(--muted); padding:16px 4px; text-align:center;}
+#vS .inv {display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line);}
+#vS .inv:last-child {border-bottom:0;}
+body {font-size:14px; padding:calc(8px + env(safe-area-inset-top)) 8px calc(20px + env(safe-area-inset-bottom));}
+body h1 {font-size:17px;}
+body input, body select {min-height:30px; padding:3px 8px; font-size:13px; border-radius:8px;}
+body input[type=search], body input[type=email], body input[type=number], body input[type=date] {font-size:14px;}
+body input[type=checkbox] {min-height:0; padding:0;}
+body .btn {min-height:30px; padding:4px 10px; font-size:13px; border-radius:8px;}
+body .bar {margin-bottom:8px;}
+body .chips {margin-bottom:6px;}
+body .btn.chip {min-height:26px; padding:2px 10px; font-size:12px;}
+body .item {margin-bottom:5px; border-radius:9px;}
+body .head {padding:6px 10px; gap:8px;}
+body .meta {font-size:11px; margin-top:0;}
+body .remain small {display:inline; margin-left:6px;}
+body .body {padding:8px 10px 10px; gap:8px;}
+body .acts {grid-template-columns:repeat(auto-fit,minmax(84px,1fr)); gap:6px;}
+body .fld input {width:140px;}
+body details.box {margin-top:8px;}
+body details.box > summary {padding:9px 12px;}
+body .inner {padding:10px 12px 12px; gap:8px;}
+#vD h2 {margin:0 0 12px; font-size:15px;}
+#vD .card {background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px;}
+#vD input[type=email] {flex:1 1 220px; min-width:0;}
+#vD input[type=number] {width:90px;}
+#vD .btn.small {min-height:0; padding:4px 8px; font-size:12px;}
+#vD .btn.chip {min-height:0; padding:5px 9px; font-size:12px;}
+#vD .msg {min-height:1.4em; margin:10px 0 0; font-size:13px; color:var(--muted);}
+#vD .msg.err {color:var(--bad);}
+#vD .scroll {overflow-x:auto;}
+#vD table {width:100%; border-collapse:collapse; min-width:780px;}
+#vD th, #vD td {text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); white-space:nowrap;}
+#vD th {color:var(--muted); font-weight:600; font-size:12px;}
+#vD td.act {display:flex; gap:6px;}
+#vD .tag {display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; border:1px solid var(--line);}
+#vD .tag.on {color:var(--ok); border-color:var(--ok);}
+#vD .tag.off {color:var(--muted);}
+#vD .dempty {color:var(--muted); padding:8px 0;}
+#vD tr.hl td {background:rgba(217,176,90,.13);}
+#vD tr.hl td:first-child {box-shadow:inset 3px 0 0 var(--gold);}
+#vD .sugg {position:absolute; left:0; right:0; top:100%; margin-top:4px; background:#0e1521; border:1px solid var(--line); border-radius:8px; z-index:50; max-height:320px; overflow:auto; box-shadow:0 8px 24px rgba(0,0,0,.5);}
+#vD .sugg button {display:flex; width:100%; justify-content:space-between; gap:12px; border:0; border-radius:0; background:none; color:var(--text); font:inherit; text-align:left; font-weight:600; padding:10px 12px; cursor:pointer;}
+#vD .sugg button small {color:var(--muted); font-weight:400; white-space:nowrap;}
+#vD .sugg button.cur, #vD .sugg button:hover {background:#26334f;}
+#vD .sugg .none {padding:10px 12px; color:var(--muted);}
+#vD details.box {margin:0 0 16px;}
+  #setBox .err:empty { display:none; }
+  /* 可摺疊區塊（詳細模式的卡片） */
+  #vD details.card > summary { cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:700; font-size:14px; }
+  #vD details.card > summary::-webkit-details-marker { display:none; }
+  #vD details.card > summary::after { content:"▸"; color:var(--muted); }
+  #vD details.card[open] > summary::after { content:"▾"; }
+  #vD details.card[open] > summary { margin-bottom:8px; }
+  #vD details.card > summary:focus-visible { outline:2px solid var(--gold); outline-offset:3px; border-radius:6px; }
+  .crow.assigned .cmeta { color:#b9a46a; }
+  .crow.locked { cursor:default; }
+  .crow.locked:hover { background:none; }
+  .ctools { display:flex; gap:6px; align-items:center; margin:2px 0 6px; }
+  .ctools input { flex:1; min-width:0; }
+  .chead .hbtn { margin-left:auto; }
+  .cform { margin-bottom:8px; }
+  .cform input { min-width:0; }
+  .crow { display:flex; align-items:center; gap:8px; padding:5px 4px; border-bottom:1px solid var(--line); cursor:pointer; border-radius:6px; }
+  .crow > .cinfo { flex:1; min-width:0; }
+  .crow:hover { background:rgba(255,255,255,.03); }
+  .crow.sel { background:rgba(217,176,90,.14); }
+  .crow:last-child { border-bottom:0; }
+  .ccode { font:700 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.04em; }
+  .cmeta { color:var(--muted); font-size:11px; }
+  .crow.used .ccode { color:var(--muted); font-weight:400; }
+  .cbatch { background:#101a2a; border:1px solid var(--gold); border-radius:8px; padding:8px 10px; margin-bottom:8px; }
+  .chead { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; margin:8px 0 2px; padding:0 4px; }
+  .cbar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:#101a2a; border:1px solid var(--gold); border-radius:8px; padding:6px 8px; margin-bottom:6px; box-shadow:0 4px 14px rgba(0,0,0,.4); }
+  .cbar .cnt { font-weight:700; margin-right:auto; }
+  .cedit { flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .cedit input { min-width:0; }
+  /* ===== 設定頁：卡片式排版（手機單欄、電腦雙欄） ===== */
+  .chip.online::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--ok); margin-right:5px; vertical-align:1px; }
+  #onlineSum { cursor:pointer; }
+  #onlineSum:hover b { text-decoration:underline; }
+  .sgrid, body .inner.sgrid { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width: 900px) { .sgrid, body .inner.sgrid { grid-template-columns:1fr 1fr; } .sgrid .wide { grid-column:1 / -1; } }
+  .scard { border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .scard.on { border-color:#d9b05a; }
+  .shead { display:flex; align-items:center; gap:8px; min-width:0; }
+  .stitle { font-weight:800; font-size:15px; white-space:nowrap; }
+  .sbadge { margin-left:auto; font-size:12px; padding:2px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:65%; }
+  .sbadge.on { border-color:#d9b05a; background:#3a2a0c; color:#f5d58a; }
+  .sinput { width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; font-size:14px; line-height:1.5; min-width:0; }
+  textarea.sinput { resize:vertical; }
+  .sinput.num { width:64px; text-align:center; padding:8px 4px; }
+  .sline { display:flex; align-items:center; gap:8px; }
+  .sline > select.sinput { flex:1; }
+  .sunit { display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:13px; color:var(--muted); flex:none; }
+  .sunit[hidden] { display:none; }
+  .sact { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+  .sact .grow { flex:1; }
+  .ssub { border-top:1px dashed var(--line); padding-top:12px; display:flex; flex-direction:column; gap:10px; }
+  .scheck { display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:14px; line-height:1.5; }
+  .scheck input { margin-top:3px; flex:none; }
+  .scheck small { display:block; color:var(--muted); font-size:12px; }
+  .ssub > .scheck { font-weight:700; }
+  .schlist { display:flex; flex-direction:column; gap:8px; max-width:520px; }
+  .schrow { display:grid; grid-template-columns:auto auto 1fr 1fr auto; gap:6px 8px; align-items:center; padding:8px; border:1px solid var(--line); border-radius:10px; }
+  .schrow .lb { font-size:13px; color:var(--muted); white-space:nowrap; }
+  .schrow .del { grid-row:1 / span 2; grid-column:5; align-self:stretch; }
+  .schrow .son { grid-row:1 / span 2; grid-column:1; width:18px; height:18px; margin:0 2px 0 0; accent-color:var(--gold); cursor:pointer; }
+  .schrow.off { opacity:.45; }
+  .schrow.off .son { opacity:1; }
+  .scard .note, .scard .err { margin:0; }
+  .scard .err:empty { display:none; }
+  .setrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .stag { flex:none; width:4.6em; font-size:13px; color:var(--muted); white-space:nowrap; }
+  .setrow select { flex:0 1 auto; min-width:0; }
+  /* 詳細模式緊湊 */
+  #vD .card { padding:10px 12px; margin-bottom:10px; border-radius:10px; }
+  #vD h2 { margin:0 0 8px; font-size:14px; }
+  #vD .row { gap:6px; }
+  #vD th, #vD td { padding:5px 6px; font-size:13px; }
+  #vD th { font-size:11px; }
+  #vD td.act { gap:4px; }
+  #vD .btn.small { padding:2px 8px; min-height:26px; }
+  #vD .tag { padding:0 7px; font-size:11px; }
+  #vD input[type=date] { min-height:26px; }
+  #vD .sugg button { padding:7px 10px; }
+  #vD details.box { margin:0 0 10px; }
+  #vD .scroll { margin:0 -4px; }
+  /* 分頁 */
+  .tabs { display:flex; gap:2px; overflow-x:auto; border-bottom:1px solid var(--line); margin:0 0 10px;
+    position:sticky; top:0; z-index:30; background:var(--bg); scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tabs button { flex:none; background:none; border:0; border-bottom:2px solid transparent; color:var(--muted);
+    font:inherit; font-size:14px; font-weight:700; padding:9px 12px 7px; cursor:pointer; white-space:nowrap; }
+  .tabs button:hover { color:var(--text); }
+  .tabs button[aria-selected="true"] { color:var(--gold); border-bottom-color:var(--gold); }
+  .tabs button small { font-weight:400; font-size:12px; color:var(--muted); margin-left:3px; }
+  .tabs button:focus-visible { outline:2px solid var(--gold); outline-offset:-2px; }
+  #main details[data-tab] > summary { display:none; }
+  #main details.box[data-tab] { margin-top:0; }
+  #main details.box[data-tab] > .inner { border-top:0; }
+  #main details.card[data-tab] { margin-bottom:10px; }
+  #main details#dInvBox > summary { display:flex; }
+  /* 批次開通 */
+  .bpanel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; display:grid; gap:8px; }
+  .bpanel textarea { width:100%; min-height:150px; resize:vertical; background:#0e1521; color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:8px 10px; font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  .bpanel textarea:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .bres { display:grid; gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .bres .brow { display:flex; gap:8px; align-items:baseline; padding:5px 10px; border-bottom:1px solid var(--line); font-size:13px; }
+  .bres .brow:last-child { border-bottom:0; }
+  .bres .bmark { flex:none; width:1.2em; font-weight:700; }
+  .bres .ok .bmark { color:var(--ok); }
+  .bres .bad .bmark { color:var(--bad); }
+  .bres .bwho { font-weight:700; word-break:break-all; }
+  .bres .bmsg { color:var(--muted); margin-left:auto; text-align:right; }
+  .bres .bad .bmsg { color:var(--bad); }
+  /* 訂單查詢：訂單編號一行、狀態換到下一行 */
+  .bres.stack .brow { flex-direction:column; align-items:flex-start; gap:2px; padding:7px 12px; }
+  .bres.stack .bwho { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; }
+  .bres.stack .bmsg { margin-left:0; text-align:left; font-size:12px; }
+  #vD .dchips { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:4px; }
+  #vD .dchips .btn.chip { flex:none; min-height:26px; padding:2px 10px; font-size:12px; border-radius:99px; }
+  /* 詳細模式：長按帳號列調整天數 */
+  #vD #dInvites tr.lprow { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; cursor:context-menu; }
+  #vD #dInvites tr.pressing td { background:rgba(217,176,90,.10); transition:background .45s; }
+  #vD #dSubs tr.admrow { cursor:default; }
+  #vD #dSubs tr { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; cursor:context-menu; }
+  #vD #dSubs tr.pressing td { background:rgba(217,176,90,.10); transition:background .45s; }
+  #vD #dSubs tr:focus-visible td { box-shadow:inset 0 0 0 1px var(--gold); }
+  #vD .dhint { color:var(--muted); font-size:12px; margin:0 0 4px; }
+  #vS .item .head.lp { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  #vS .item .head.pressing { background:rgba(217,176,90,.10); transition:background .45s; }
+  #adjMask { position:fixed; inset:0; z-index:9500; background:rgba(6,10,18,.72); display:flex; align-items:center; justify-content:center; padding:16px; }
+  #adjBox { width:100%; max-width:380px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; display:grid; gap:10px;
+    box-shadow:0 12px 40px rgba(0,0,0,.6); }
+  #adjBox .at { font-weight:700; word-break:break-all; }
+  #adjBox .as { color:var(--muted); font-size:12px; }
+  #adjBox .achips { display:flex; gap:6px; flex-wrap:wrap; }
+  #adjBox .achips .btn { min-height:32px; padding:4px 12px; border-radius:99px; }
+  #adjBox .achips .btn.sel { background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+  #adjBox .arow { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  #adjBox .arow input { width:96px; }
+  #adjBox .aprev { background:#0e1521; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:13px; min-height:1.6em; }
+  #adjBox .aprev b { color:var(--gold); }
+  #adjBox .aacts { display:flex; justify-content:flex-end; gap:8px; }
+  /* 系統管理員 */
+  .admtag { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:99px; font-size:11px; font-weight:700; line-height:1.5;
+    color:var(--gold-ink); background:var(--gold); vertical-align:1px; white-space:nowrap; }
+  #vS .item.adm { border-color:rgba(217,176,90,.45); }
+  #vS .item.adm .remain { color:var(--gold); }
+  /* 訂單查詢結果 */
+  .ccard { border:1px solid var(--line); border-radius:10px; padding:8px 12px; display:grid; gap:2px; }
+  .ccard + .ccard { margin-top:8px; }
+  .ccard.okc { border-color:rgba(8,153,129,.6); }
+  .ccard.badc { border-color:rgba(242,54,69,.45); }
+  .ccard .ch { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .ccard .cno { font:700 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; word-break:break-all; }
+  .ccard .cst { flex:none; font-weight:700; font-size:13px; }
+  .ccard.okc .cst { color:var(--ok); } .ccard.badc .cst { color:var(--bad); }
+  .ccard .cl { font-size:12px; color:var(--muted); }
+  .ccard .cl b { color:var(--text); font-weight:600; }
+  .ccard .cv { font-size:12px; margin-top:2px; }
+  .envtag { display:inline-block; padding:1px 8px; border-radius:99px; font-size:11px; font-weight:700; border:1px solid var(--line); }
+  .envtag.prod { color:var(--ok); border-color:rgba(8,153,129,.6); } .envtag.test { color:var(--gold); border-color:var(--gold); }
+  /* 帳號分頁內的「來源」分頁（全部 / 付費 / 序號 …） */
+  .tabs.srctabs { position:static; background:none; margin:0 0 8px; }
+  .tabs.srctabs button { font-size:13px; padding:7px 10px 6px; }
+  /* 批次編輯 */
+  #bulkBar .btn.small, .batchrow .btn.small { min-height:0; padding:5px 10px; font-size:12px; }
+  #bulkBar input[type=date] { min-height:30px; padding:2px 6px; }
+  .batchrow { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 6px; }
+  #sAccts .batchrow { justify-content:flex-end; }
+  #bulkBar { position:fixed; left:0; right:0; bottom:0; z-index:60; background:#141c2a; border-top:1px solid var(--gold);
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px)); box-shadow:0 -8px 24px rgba(0,0,0,.5); display:grid; gap:6px; }
+  #bulkBar .bb-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; max-width:980px; margin:0 auto; width:100%; }
+  body.batching #main { padding-bottom:170px; }
+  .tsubs .ck { display:none; width:28px; }
+  body.batching .tsubs .ck { display:table-cell; }
+  .tsubs .ck input, .item .head .ck input { width:18px; height:18px; accent-color:var(--gold); cursor:pointer; }
+  body.batching #dSubs tr { cursor:pointer; }
+  body.batching #dSubs tr.picked td { background:rgba(217,176,90,.10); }
+  .item.selmode .head { cursor:pointer; }
+  .item.selmode .head .ck { flex:none; display:flex; align-items:center; margin-right:10px; }
+  .item.selmode.picked { border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold); }
+  /* 開通紀錄 i 圖示 */
+  .ibtn { display:inline-flex; align-items:center; min-height:0; padding:0 7px; margin-left:6px; height:18px;
+    border-radius:99px; border:1px solid var(--line); background:#1d2840; color:var(--muted); font-family:inherit; font-size:11px; font-weight:600; line-height:1;
+    cursor:pointer; vertical-align:1px; white-space:nowrap; }
+  .ibtn:hover, .ibtn[aria-expanded="true"] { color:var(--gold); border-color:var(--gold); }
+  .ibtn:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  #ipop { position:fixed; z-index:9000; background:#0e1521; border:1px solid var(--line); border-radius:8px; padding:8px 10px;
+    font-size:12px; line-height:1.6; color:var(--text); box-shadow:0 8px 24px rgba(0,0,0,.55); max-width:min(340px, calc(100vw - 16px)); user-select:text; }
+  #ipop .it { color:var(--muted); font-weight:700; margin-bottom:2px; }
+  #ipop .il { padding:3px 0; border-top:1px solid var(--line); }
+  #ipop .il:first-of-type { border-top:0; }
+  #ipop .ik { font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; word-break:break-all; }
+  #ipop .im { color:var(--muted); }
+  /* 展開帳號時的開通紀錄 */
+  .recs { background:#101827; border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  .recs .rt { color:var(--muted); font-size:12px; font-weight:700; margin-bottom:2px; }
+  .recs .rl { display:flex; align-items:center; gap:8px; padding:4px 0; border-top:1px solid var(--line); }
+  .recs .rl:first-of-type { border-top:0; }
+  .recs .rinfo { flex:1; min-width:0; font-size:12px; }
+  .recs .rk { font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; word-break:break-all; color:var(--text); }
+  .recs .rm { color:var(--muted); }
+  .use .ust { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; padding:4px 0 6px; }
+  .use .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); flex:none; }
+  .use .dot.on { background:var(--ok); box-shadow:0 0 0 3px rgba(52,199,89,.18); }
+  .use .ukv { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; font-size:12px; padding:6px 0; border-top:1px solid var(--line); }
+  .use .ukv span:nth-child(odd) { color:var(--muted); }
+  .use .udev { display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:4px 0; border-top:1px solid var(--line); }
+  .use .udev .rm { white-space:nowrap; }
+  .use .udev .on { color:var(--ok); white-space:nowrap; }
+  @media (max-width:640px) {
+    #vD .card { padding:8px 10px; }
+    /* 詳細模式手機版：每個帳號一張小卡（依欄位名稱排版，不受欄位順序影響）
+       第 1 行 Email ＋ 狀態｜第 2 行 來源・剩餘・到期｜第 3 行 在線／最後使用｜第 4 行 操作 */
+    #vD table.tsubs, #vD table.tsubs tbody, #vD table.tinv, #vD table.tinv tbody { display:block; min-width:0 !important; }
+    #vD table.tsubs thead, #vD table.tinv thead { display:none; }
+    #vD table.tsubs tr { display:grid; grid-template-columns:auto auto auto 1fr auto;
+      grid-template-areas:"ck em em em st" "ck src left exp exp" "ck on on on on" "ck act act act act";
+      align-items:center; gap:5px 0; padding:10px 2px; border-bottom:1px solid var(--line); }
+    #vD table.tsubs td { border:0; padding:0; white-space:normal; min-width:0; }
+    #vD table.tsubs td.ck { grid-area:ck; padding-right:10px; align-self:start; padding-top:2px; }
+    #vD table.tsubs td.c-em { grid-area:em; font-weight:700; font-size:15px; word-break:break-all; padding-right:8px; }
+    #vD table.tsubs td.c-st { grid-area:st; justify-self:end; align-self:start; }
+    #vD table.tsubs td.c-src { grid-area:src; color:var(--muted); font-size:13px; white-space:nowrap; }
+    #vD table.tsubs td.c-left { grid-area:left; font-size:13px; white-space:nowrap; }
+    #vD table.tsubs td.c-exp { grid-area:exp; color:var(--muted); font-size:13px; white-space:nowrap; }
+    #vD table.tsubs td.c-left::before, #vD table.tsubs td.c-exp::before { content:'・'; color:var(--muted); }
+    #vD table.tsubs td.c-exp::before { content:'・到期 '; }
+    #vD table.tsubs td.c-on { grid-area:on; font-size:12px; }
+    #vD table.tsubs td.c-on.none { display:none; }
+    body.batching #vD table.tsubs tr.picked { background:rgba(217,176,90,.10); border-radius:10px; }
+    body.batching #vD table.tsubs tr.picked td, #vD table.tsubs tr.pressing td { background:transparent; }
+    #vD table.tsubs tr.pressing { background:rgba(217,176,90,.10); border-radius:10px; }
+    #vD table.tsubs td.act { grid-area:act; display:flex; flex-wrap:wrap; gap:6px; margin-top:2px; }
+    #vD table.tinv tr { display:grid; grid-template-columns:1fr auto; gap:5px 8px; align-items:center; padding:10px 2px; border-bottom:1px solid var(--line); }
+    #vD table.tinv td { border:0; padding:0; white-space:normal; min-width:0; }
+    #vD table.tinv td:nth-child(1) { font-weight:700; font-size:15px; word-break:break-all; }
+    #vD table.tinv td:nth-child(2) { grid-row:2; font-size:13px; }
+    #vD table.tinv td:nth-child(3) { grid-column:2; grid-row:1; justify-self:end; }
+    #vD table.tinv td:nth-child(4) { grid-row:2; grid-column:2; color:var(--muted); font-size:12px; justify-self:end; }
+    #vD table.tinv td:nth-child(5) { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap simple" id="wrap">
+  <header>
+    <h1>管理後台</h1>
+    <div class="top">
+      <button id="btnRefresh" class="btn ghost" type="button" aria-label="重新整理">⟳ 更新</button>
+      <a href="/" class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center">返回看盤</a>
+      <button id="btnLogout" class="btn ghost" type="button">登出</button>
+    </div>
+  </header>
+  <p class="hsub"><span id="who"></span> <span id="updated"></span></p>
+  <p class="hsub" id="onlineSum" title="5 分鐘內有活動的帳號與裝置（每 60 秒更新一次）"></p>
+
+  <div id="denied" hidden>沒有權限，或尚未登入。<a href="/">回首頁</a></div>
+
+  <div id="main" hidden>
+
+    <!-- 批次編輯：底部操作列 -->
+    <div id="bulkBar" hidden role="region" aria-label="批次編輯">
+      <div class="bb-row">
+        <b id="bbCount">已選 0 人</b><span id="bbHidden" class="note"></span>
+        <span style="flex:1"></span>
+        <button type="button" class="btn small" id="bbAll">全選列表</button>
+        <button type="button" class="btn small" id="bbNone">清除</button>
+        <button type="button" class="btn small" id="bbDone">完成</button>
+      </div>
+      <div class="bb-row">
+        <span class="note">加天數</span>
+        <button type="button" class="btn small" data-add="7">+7</button>
+        <button type="button" class="btn small" data-add="30">+30</button>
+        <button type="button" class="btn small" data-add="90">+90</button>
+        <button type="button" class="btn small" data-add="365">+365</button>
+        <span class="note" style="margin-left:8px">到期日</span>
+        <input type="date" id="bbDate" aria-label="指定到期日" style="width:150px">
+        <button type="button" class="btn small" id="bbSetDate">套用</button>
+      </div>
+      <div class="bb-row">
+        <button type="button" class="btn small" id="bbRevoke">停用</button>
+        <button type="button" class="btn small" id="bbEnable">啟用</button>
+        <button type="button" class="btn small" id="bbKick">踢出裝置</button>
+        <button type="button" class="btn small danger" id="bbDelete">刪除帳號</button>
+        <span class="note" id="bbProg"></span>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs" role="tablist" aria-label="後台分頁">
+      <button type="button" role="tab" data-t="acct">帳號<small id="tAcct"></small></button>
+      <button type="button" role="tab" data-t="batch">批次開通</button>
+      <button type="button" role="tab" data-t="codes">序號<small id="tCodes"></small></button>
+      <button type="button" role="tab" data-t="check">訂單查詢</button>
+      <button type="button" role="tab" data-t="set">設定</button>
+    </nav>
+
+    <!-- ============ 訂單查詢（只查不開通） ============ -->
+    <section class="bpanel" data-tab="check">
+      <p class="note">貼上藍新訂單編號（一行一筆，最多 100 筆），向藍新即時確認是否付款成功，並顯示會員能不能自己兌換。<b>只查詢，不會開通或修改任何資料。</b></p>
+      <textarea id="cText" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="要查詢的藍新訂單編號" placeholder="20210610193531Etn50lpZGr&#10;20210610193531Etn50daM7P" style="min-height:110px"></textarea>
+      <div class="row">
+        <span>查詢金額</span>
+        <input id="cAmt" type="number" min="1" inputmode="numeric" placeholder="方案金額" style="width:110px" aria-label="查詢金額（留空用方案金額）">
+        <span class="note">留空 = 用方案金額；查不到時可填實際付款金額再查一次</span>
+      </div>
+      <div class="row">
+        <button id="cGo" class="btn gold" type="button">查詢</button>
+        <button id="cPaste" class="btn" type="button">貼上</button>
+        <button id="cClear" class="btn" type="button">清空</button>
+        <span class="note" id="cCount"></span>
+      </div>
+      <div id="cResult"></div>
+    </section>
+
+    <!-- ============ 批次開通（兩種模式共用） ============ -->
+    <section class="bpanel" data-tab="batch">
+      <div class="chips row" id="bModes" style="margin:0">
+        <button class="btn chip sel" type="button" data-m="email">信箱 / 帳號</button>
+        <button class="btn chip" type="button" data-m="order">藍新訂單編號</button>
+      </div>
+      <p class="note" id="bHint"></p>
+      <textarea id="bText" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="批次開通名單"></textarea>
+      <div class="row" id="bDaysRow">
+        <span>每個帳號開通</span>
+        <input id="bDays" type="number" min="1" max="3650" value="30" inputmode="numeric" style="width:76px" aria-label="開通天數">
+        <span>天</span>
+        <span class="row" id="bChips" style="gap:4px">
+          <button type="button" class="btn chip" data-d="7">7</button>
+          <button type="button" class="btn chip" data-d="30">30</button>
+          <button type="button" class="btn chip" data-d="90">90</button>
+          <button type="button" class="btn chip" data-d="365">365</button>
+          <button type="button" class="btn chip" data-d="forever">無期限</button>
+        </span>
+      </div>
+      <div class="row">
+        <button id="bGo" class="btn gold" type="button">批次開通</button>
+        <button id="bPaste" class="btn" type="button">貼上</button>
+        <button id="bClear" class="btn" type="button">清空</button>
+        <span class="note" id="bCount"></span>
+      </div>
+      <div id="bResult"></div>
+    </section>
+
+    <!-- ============ 簡單模式 ============ -->
+    <div id="vS">
+      <div class="bar" data-tab="acct">
+        <input id="sQ" type="search" placeholder="搜尋帳號、序號或訂單編號 / 輸入帳號開通" autocomplete="off" aria-label="搜尋帳號">
+        <button id="sAdd" class="btn gold" type="button">＋ 開通</button>
+      </div>
+      <details class="box" id="sAccts" data-key="s-accts" data-def="open" data-tab="acct">
+        <summary><span>帳號<span id="sAcctCount"></span></span></summary>
+        <div class="inner">
+          <div class="batchrow"><button type="button" class="btn small" id="sBatchBtn">批次編輯</button></div>
+          <nav class="tabs srctabs" id="sSrc" role="tablist" aria-label="會員來源"></nav>
+          <div class="chips" id="sFilters">
+            <button class="btn chip sel" type="button" data-f="all">全部</button>
+            <button class="btn chip online" type="button" data-f="online">線上</button>
+            <button class="btn chip" type="button" data-f="live">有效</button>
+            <button class="btn chip" type="button" data-f="soon">7 天內到期</button>
+            <button class="btn chip" type="button" data-f="off">已過期・停用</button>
+            <button class="btn chip" type="button" data-f="none">未開通</button>
+            <button class="btn chip" type="button" data-f="pending">待登入</button>
+          <button class="btn chip" type="button" data-f="admin" hidden>管理員</button>
+          </div>
+          <div id="sList"></div>
+          <div id="sEmpty" class="empty" hidden></div>
+        </div>
+      </details>
+      <details class="box" data-key="s-inv" data-def="closed" data-tab="none">
+        <summary><span>預先授權（尚未登入）<span id="sInvCount"></span></span></summary>
+        <div class="inner" id="sInvites"></div>
+      </details>
+      <details class="box" data-key="s-codes" data-def="closed" data-tab="codes">
+        <summary><span>序號<span id="sCodeCount"></span></span></summary>
+        <div class="inner" id="sCodes"></div>
+      </details>
+      <div id="slotS"></div>
+    </div>
+
+    <!-- ============ 詳細模式 ============ -->
+    <div id="vD" hidden>
+      <section class="card" data-tab="acct">
+        <div style="position:relative">
+          <input id="dQ" type="search" placeholder="搜尋帳號、Email、序號或訂單編號" autocomplete="off" style="width:100%" aria-label="搜尋帳號">
+          <div id="dQList" class="sugg" hidden></div>
+        </div>
+      </section>
+
+      <details class="card" data-key="d-grant" data-def="open" data-tab="acct">
+        <summary><span>開通 / 延長</span></summary>
+        <div class="row" id="dModes" style="margin-bottom:6px">
+          <button type="button" class="btn chip sel" data-m="days">增加天數</button>
+          <button type="button" class="btn chip" data-m="date">指定到期日</button>
+        </div>
+        <div class="row">
+          <input id="dEmail" type="text" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="對方的 Google 帳號或 Email" autocomplete="off" style="flex:1 1 220px;min-width:0">
+          <span id="dDaysBox" class="row">
+            <input id="dDays" type="text" inputmode="text" autocomplete="off" value="30" aria-label="天數（-1 結束權限）" title="填 -1 代表立即結束該帳號的權限"><span>天</span>
+          </span>
+          <span id="dDateBox" class="row" hidden>
+            <input id="dDate" type="date" aria-label="到期日（可直接輸入或點選日曆）">
+            <span id="dPrev" style="color:var(--muted);font-size:12px"></span>
+          </span>
+          <button id="dGrant" class="btn gold" type="button">開通 / 延長</button>
+        </div>
+        <div class="row" id="dChips" style="margin-top:6px">
+          <button type="button" class="btn chip" data-d="7">7</button>
+          <button type="button" class="btn chip" data-d="30">30</button>
+          <button type="button" class="btn chip" data-d="90">90</button>
+          <button type="button" class="btn chip" data-d="365">365</button>
+          <button type="button" class="btn chip" data-d="-1">-1 結束</button>
+        </div>
+      </details>
+
+
+      <details class="card" data-key="d-subs" data-def="open" data-tab="acct">
+        <summary><span>帳號與權限<span id="dSubCount"></span></span></summary>
+        <div class="batchrow"><p class="dhint" style="margin:0">長按帳號（電腦可按右鍵）調整天數，待登入的帳號也可以。</p><button type="button" class="btn small" id="dBatchBtn">批次編輯</button></div>
+        <nav class="tabs srctabs" id="dSrc" role="tablist" aria-label="會員來源"></nav>
+        <div class="dchips" id="dFilters">
+          <button class="btn chip sel" type="button" data-f="all">全部</button>
+          <button class="btn chip online" type="button" data-f="online">線上</button>
+            <button class="btn chip" type="button" data-f="live">有效</button>
+          <button class="btn chip" type="button" data-f="soon">7 天內到期</button>
+          <button class="btn chip" type="button" data-f="off">已過期・停用</button>
+          <button class="btn chip" type="button" data-f="none">未開通</button>
+          <button class="btn chip" type="button" data-f="pending">待登入</button>
+          <button class="btn chip" type="button" data-f="admin" hidden>管理員</button>
+        </div>
+        <div class="scroll" id="dSubsWrap"><table class="tsubs">
+          <thead><tr><th class="ck"><input type="checkbox" id="dSelAll" aria-label="全選目前列表"></th><th>Email</th><th>來源</th><th>狀態</th><th>剩餘天數</th><th>到期日</th><th>在線／最後使用</th><th>操作</th></tr></thead>
+          <tbody id="dSubs"></tbody>
+        </table></div>
+        <div id="dSubsEmpty" class="dempty" hidden>目前沒有資料。</div>
+      </details>
+
+      <details class="card" id="dInvBox" data-key="d-inv" data-def="open" data-tab="acct">
+        <summary><span>待登入（已開通，第一次登入時自動生效）<span id="dInvCount"></span></span></summary>
+        <div class="scroll"><table class="tinv" style="min-width:640px">
+          <thead><tr><th>Email</th><th>天數</th><th>狀態</th><th>建立日</th><th>操作</th></tr></thead>
+          <tbody id="dInvites"></tbody>
+        </table></div>
+        <div id="dInvEmpty" class="dempty" hidden>目前沒有資料。</div>
+      </details>
+
+      <details class="card" data-key="d-codes" data-def="open" data-tab="codes">
+        <summary><span>序號<span id="dCodeCount"></span></span></summary>
+        <div id="dCodes"></div>
+      </details>
+
+      <div id="slotD"></div>
+    </div>
+
+    <!-- ============ 設定（兩種模式共用，會自動搬到對應位置） ============ -->
+    <details class="box" id="setBox" data-key="set" data-def="closed" data-tab="set">
+      <summary><span>設定</span></summary>
+      <div class="inner sgrid">
+        <!-- 關機維護 -->
+        <section class="scard wide" id="mtBox">
+          <div class="shead"><span class="stitle">🛠️ 關機維護</span><span class="sbadge" id="mtState">運作中</span></div>
+          <textarea id="mtText" class="sinput" rows="3" maxlength="500"></textarea>
+          <div class="sact"><button id="btnMt" class="btn gold" type="button">開始維護</button></div>
+          <div class="ssub">
+            <label class="scheck"><input type="checkbox" id="schOn"> 排程維護（台灣時間・每週）</label>
+            <div id="schList" class="schlist"></div>
+            <div class="sact"><button id="schAdd" class="btn" type="button">＋ 新增時段</button><span class="grow"></span><button id="btnSch" class="btn gold" type="button">儲存排程</button></div>
+            <p class="note" id="schState"></p>
+          </div>
+          <p class="note">維護中會員停用、不耗用量；管理員照常使用。手動與排程任一生效即維護。</p>
+        </section>
+
+        <!-- 全站公告 -->
+        <section class="scard">
+          <div class="shead"><span class="stitle">🔔 全站公告</span><span class="sbadge" id="annStatus">不顯示</span></div>
+          <textarea id="annText" class="sinput" rows="3" maxlength="500" placeholder="例如：今晚 22:00 系統將切換網址，切換後需重新登入一次。"></textarea>
+          <div class="sline">
+            <select id="annMode" class="sinput" aria-label="公告顯示對象">
+              <option value="off">不顯示</option>
+              <option value="admin">只給管理員（測試）</option>
+              <option value="all">所有會員</option>
+            </select>
+            <label class="sunit">開啟後 <input id="annDelay" class="sinput num" type="number" min="0" max="600" step="1" value="5" inputmode="numeric"> 秒</label>
+          </div>
+          <div class="sact"><button id="btnAnnPrev" class="btn" type="button">預覽</button><button id="btnAnn" class="btn gold" type="button">發送</button></div>
+          <p class="note" id="annNote">每人只跳一次，15 秒自動關閉；改內容會重新顯示。</p>
+        </section>
+
+        <!-- 跑馬燈 -->
+        <section class="scard">
+          <div class="shead"><span class="stitle">📢 跑馬燈</span><span class="sbadge" id="mqStatus">關閉</span></div>
+          <input id="mqText" class="sinput" type="text" maxlength="200" placeholder="例如：今日收盤後系統維護 10 分鐘，請見諒。">
+          <div id="mqPrev" aria-hidden="true" style="height:28px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#1a1f2e;border:1px solid #2a2e39;border-radius:8px;font-size:13px;color:#f5d58a;overflow:hidden">
+            <span style="flex:none;font-size:12px">📢</span>
+            <div style="flex:1;min-width:0;height:100%;overflow:hidden;position:relative"><div id="mqPrevTrack" style="position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;white-space:nowrap"></div></div>
+          </div>
+          <div class="sline">
+            <select id="mqMode" class="sinput" aria-label="跑馬燈顯示對象">
+              <option value="off">關閉</option>
+              <option value="admin">只給管理員（測試）</option>
+              <option value="all">所有會員</option>
+            </select>
+            <button id="btnMq" class="btn gold" type="button">儲存</button>
+          </div>
+          <p class="note" id="mqNote">上方為預覽；看盤頁頂部顯示，約 30 秒內更新。</p>
+        </section>
+
+        <!-- 網站導向 -->
+        <section class="scard">
+          <div class="shead"><span class="stitle">🌐 網站導向</span><span class="sbadge" id="siteStatus">不導向</span></div>
+          <div class="sline">
+            <select id="siteSel" class="sinput" aria-label="網站導向"><option value="">不導向（每個網站都能用）</option></select>
+            <button id="btnSite" class="btn gold" type="button">儲存</button>
+          </div>
+          <p class="note" id="siteNote">其他網站自動轉到這裡（需重新登入）。後台不受影響；管理員加 <b>?stay=1</b> 可留原站。</p>
+        </section>
+
+        <!-- 裝置限制 -->
+        <section class="scard">
+          <div class="shead"><span class="stitle">📱 裝置限制</span></div>
+          <div class="sline">
+            <select id="devMode" class="sinput" aria-label="裝置限制">
+              <option value="off">不限制</option>
+              <option value="single">單一裝置</option>
+              <option value="limit">同時在線數量</option>
+            </select>
+            <span id="limitWrap" class="sunit">最多 <input id="devLimit" class="sinput num" type="number" min="1" max="20" value="2" aria-label="同時在線台數"> 台</span>
+            <button id="btnDev" class="btn gold" type="button">儲存</button>
+          </div>
+          <p class="err" id="devMsg" role="status"></p>
+          <p class="note">單一裝置：新登入會踢掉舊裝置。多裝置：閒置 5 分鐘不佔名額。同瀏覽器算 1 台；管理員不限。</p>
+        </section>
+
+        <!-- 一般 -->
+        <section class="scard">
+          <div class="shead"><span class="stitle">⚙️ 一般</span></div>
+          <label class="scheck"><input id="optShowAdmins" type="checkbox"><span>帳號列表顯示系統管理員<small>名單由 Vercel 環境變數 ADMIN_EMAILS 設定</small></span></label>
+          <label class="scheck"><input id="optCountdown" type="checkbox"><span>會員選單顯示到期倒數天數</span></label>
+          <label class="scheck"><input id="optAutoCode" type="checkbox"><span>自動指派序號給新帳號<small>新帳號登入時預留序號，需本人兌換</small></span></label>
+          <div class="sline"><span class="sunit">顯示方式</span>
+            <select id="selView" class="sinput" aria-label="顯示方式">
+              <option value="simple">簡單模式</option>
+              <option value="detail">詳細模式</option>
+            </select>
+          </div>
+        </section>
+      </div>
+    </details>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/dist/umd/supabase.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const SRC = { paid:'付費', code:'序號', trial:'試用', invite:'受邀', manual:'手動', none:'無' };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// 系統一律用 Google 登入：只輸入帳號（6～30 字元英數或點）時自動補上 @gmail.com
+function normEmail(v) {
+  let e = String(v || '').trim().toLowerCase();
+  if (e && !e.includes('@') && /^[a-z0-9.]{6,30}$/.test(e)) e += '@gmail.com';
+  return e;
+}
+let sb = null, myEmail = '', subs = [], invites = [], online = {}, devs = {}, logins = {};
+let admins = [], showAdmins = false;
+let batchOn = false; const batchSel = new Set();                 // 批次編輯：選取的 email（小寫）                                // 系統管理員（ADMIN_EMAILS）與是否顯示
+let view = 'simple';
+let filter = 'all', picked = '', addOpen = false, addDraft = '';     // 簡單模式
+let dMode = 'days', hlEmail = '';                                     // 詳細模式
+try {
+  view = localStorage.getItem('adminView') === 'detail' ? 'detail' : 'simple';
+} catch (e) {}
+
+/* ---------- 日期（一律用台灣日曆日期，避免多 1 天 / 少 1 天） ---------- */
+const fmt = iso => iso ? new Date(iso).toLocaleDateString('sv-SE', { timeZone:'Asia/Taipei' }) : '';
+const todayTW = () => new Date().toLocaleDateString('sv-SE', { timeZone:'Asia/Taipei' });
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+const addDaysStr = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+
+function info(s) {
+  const now = new Date();
+  const endD = s.current_period_end ? new Date(s.current_period_end) : null;
+  const isForever = !!endD && endD.getFullYear() >= 2100;
+  const future = !!endD && endD > now;
+  const endStr = endD && !isForever ? fmt(s.current_period_end) : '';
+  const left = endStr ? dayDiff(todayTW(), endStr) : null;   // 到期日當天算「剩 0 天」
+  return { isForever, future, endStr, left, live: s.status === 'active' && future };
+}
+
+/* ---------- 小工具 ---------- */
+function mk(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function btn(label, fn, cls) {
+  const b = mk('button', 'btn' + (cls ? ' ' + cls : ''), label);
+  b.type = 'button'; b.addEventListener('click', fn); return b;
+}
+let toastTimer = null;
+function toast(text, err) {
+  let t = $('toast');
+  if (!t) {
+    t = mk('div'); t.id = 'toast'; t.setAttribute('role', 'status');
+    t.style.cssText = 'position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;max-width:90vw;padding:10px 16px;border-radius:10px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.5);border:1px solid var(--line)';
+    document.body.appendChild(t);
+  }
+  t.textContent = text;
+  t.style.background = err ? '#3a1f26' : '#15301f';
+  t.style.color = err ? 'var(--bad)' : 'var(--ok)';
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+// 通知同一個瀏覽器開著的看盤頁：設定改了，馬上重新檢查
+function pingDashboards() { try { localStorage.setItem('siteSettingsAt', String(Date.now())); } catch (e) {} }
+async function api(method, body) {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) throw new Error('login');
+  const r = await fetch('/api/admin', {
+    method,
+    headers: { Authorization:'Bearer ' + data.session.access_token, 'Content-Type':'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401 || r.status === 403) throw new Error('denied');
+  if (!r.ok) {
+    let d = '';
+    try { const j = await r.json(); d = [j.where, j.detail || j.error].filter(Boolean).join('：'); } catch (e) {}
+    throw new Error(d || ('HTTP ' + r.status));
+  }
+  return r.json();
+}
+async function act(body, okText) {
+  try { await api('POST', body); toast(okText); await load(); }
+  catch (e) { toast('操作失敗：' + e.message, true); }
+}
+
+/* ---------- 開通紀錄 i 圖示（序號 / 藍新訂單） ---------- */
+function redeemRecords(s) {
+  const e = (s.email || '').toLowerCase();
+  const recs = [];
+  codes.filter(c => c.used_at && String(c.used_email || '').toLowerCase() === e).forEach(c => {
+    const k = codeLeft(c);
+    recs.push({ t: Date.parse(c.used_at) || 0, kind:'序號', key:c.code,
+      meta:[c.days + ' 天', '兌換 ' + fmt(c.used_at), k === null ? '' : k > 0 ? '剩 ' + k + '/' + c.days + ' 天' : '已用完', c.note || ''].filter(Boolean).join('・') });
+  });
+  orders.filter(o => (s.user_id && o.user_id === s.user_id) || String(o.email || '').toLowerCase() === e).forEach(o => {
+    recs.push({ t: Date.parse(o.created_at) || 0, kind:'藍新訂單', key:o.mer_order_no,
+      meta:[o.months + ' 個月' + (o.amt ? '（NT$' + o.amt + '）' : ''), '兌換 ' + fmt(o.created_at), o.pay_time ? '付款 ' + fmt(o.pay_time) : ''].filter(Boolean).join('・') });
+  });
+  return recs.sort((a, b) => b.t - a.t);
+}
+// 帳號兌換過的序號 / 訂單編號（小寫），給搜尋比對用
+function recKeys(s) {
+  const e = (s.email || '').toLowerCase(), out = [];
+  codes.forEach(c => { if (c.used_at && String(c.used_email || '').toLowerCase() === e) out.push(c.code.toLowerCase()); });
+  orders.forEach(o => { if ((s.user_id && o.user_id === s.user_id) || String(o.email || '').toLowerCase() === e) out.push(String(o.mer_order_no).toLowerCase()); });
+  return out;
+}
+// 帳號是否符合搜尋：Email 或兌換過的序號 / 訂單編號（序號可省略橫線）
+function acctMatch(s, q) {
+  if (!q) return true;
+  if ((s.email || '').toLowerCase().includes(q)) return true;
+  const qn = q.replace(/-/g, '');
+  return qn.length >= 4 && recKeys(s).some(k => k.includes(q) || k.replace(/-/g, '').includes(qn));
+}
+// ===== 使用紀錄：最後登入、最後活動、在線多久、使用裝置 =====
+function agoText(iso) {
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!(m >= 0)) return '';
+  if (m < 1) return '剛剛';
+  if (m < 60) return m + ' 分鐘前';
+  if (m < 1440) return Math.floor(m / 60) + ' 小時前';
+  return Math.floor(m / 1440) + ' 天前';
+}
+function durText(iso) {
+  const m = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 60) return m + ' 分';
+  const h = Math.floor(m / 60);
+  return h < 24 ? h + ' 小時 ' + (m % 60) + ' 分' : Math.floor(h / 24) + ' 天 ' + (h % 24) + ' 小時';
+}
+function uaText(ua) {
+  ua = ua || '';
+  const os = /iPad/.test(ua) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' :
+    /Windows/.test(ua) ? 'Windows' : /Macintosh|Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '裝置';
+  const br = /Line\//.test(ua) ? 'LINE' : /FBAN|FBAV/.test(ua) ? 'Facebook' : /EdgA?\//.test(ua) ? 'Edge' :
+    /SamsungBrowser/.test(ua) ? 'Samsung' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+  return br ? os + '・' + br : os;
+}
+// 帳號的使用狀況摘要（展開卡片 / 長按視窗共用）
+function usageOf(s) {
+  const list = (s && devs[s.user_id]) || [];
+  const on = list.filter(d => d.online);
+  const starts = on.map(d => d.online_since).filter(Boolean).sort();
+  return { list, on, since: starts[0] || null, last: list.length ? list[0].last_seen : null, login: (s && logins[s.user_id]) || null };
+}
+function usageBlock(s) {
+  const u = usageOf(s);
+  const box = mk('div', 'recs use');
+  box.appendChild(mk('div', 'rt', '使用紀錄'));
+  const st = mk('div', 'ust');
+  st.appendChild(mk('span', 'dot' + (u.on.length ? ' on' : '')));
+  st.appendChild(document.createTextNode(u.on.length
+    ? '在線中' + (u.since ? '・已在線 ' + durText(u.since) : '') + (u.on.length > 1 ? '（' + u.on.length + ' 台裝置）' : '')
+    : u.last ? '離線・' + agoText(u.last) + '使用過' : '離線'));
+  box.appendChild(st);
+  const kv = mk('div', 'ukv');
+  const row = (k, v) => { kv.appendChild(mk('span', '', k)); kv.appendChild(mk('span', '', v)); };
+  row('最後登入', u.login ? fmtDT(u.login) + '（' + agoText(u.login) + '）' : '—');
+  row('最後使用', u.last ? fmtDT(u.last) + '（' + agoText(u.last) + '）' : '尚未開啟過看盤頁');
+  if (u.on.length && u.since) row('本次上線', fmtDT(u.since));
+  box.appendChild(kv);
+  u.list.forEach(d => {
+    const l = mk('div', 'udev');
+    l.appendChild(mk('span', '', uaText(d.ua)));
+    l.appendChild(d.online ? mk('span', 'on', '在線' + (d.online_since ? ' ' + durText(d.online_since) : ''))
+                           : mk('span', 'rm', fmtDT(d.last_seen)));
+    box.appendChild(l);
+  });
+  return box;
+}
+
+// 展開帳號時顯示的開通紀錄
+function recBlock(s) {
+  const recs = redeemRecords(s);
+  if (!recs.length) return null;
+  const box = mk('div', 'recs');
+  box.appendChild(mk('div', 'rt', '開通紀錄'));
+  recs.forEach(r => {
+    const l = mk('div', 'rl'), inf = mk('div', 'rinfo');
+    const k = mk('div'); k.appendChild(mk('span', 'rm', r.kind + ' ')); k.appendChild(mk('span', 'rk', r.key));
+    inf.appendChild(k); inf.appendChild(mk('div', 'rm', r.meta));
+    l.appendChild(inf);
+    l.appendChild(btn('複製', async () => toast((await copyText(r.key)) ? '已複製 ' + r.key : '複製失敗，請手動選取', false), 'small'));
+    box.appendChild(l);
+  });
+  return box;
+}
+
+let ipopFor = null, ipopPinned = false;     // pinned：用點的打開（滑鼠移開也不會關）
+function closePop() {
+  const p = $('ipop'); if (p) p.remove();
+  if (ipopFor) ipopFor.setAttribute('aria-expanded', 'false');
+  ipopFor = null; ipopPinned = false;
+}
+function openPop(b, recs) {
+  closePop();
+  const p = mk('div'); p.id = 'ipop'; p.setAttribute('role', 'tooltip');
+  p.appendChild(mk('div', 'it', '開通紀錄'));
+  recs.forEach(r => {
+    const l = mk('div', 'il');
+    const k = mk('div'); k.appendChild(mk('span', 'im', r.kind + ' ')); k.appendChild(mk('span', 'ik', r.key));
+    l.appendChild(k); l.appendChild(mk('div', 'im', r.meta));
+    p.appendChild(l);
+  });
+  p.addEventListener('click', e => e.stopPropagation());
+  document.body.appendChild(p);
+  const rc = b.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+  let left = Math.min(Math.max(8, rc.left - 10), window.innerWidth - w - 8);
+  let top = rc.bottom + 6;
+  if (top + h > window.innerHeight - 8) top = Math.max(8, rc.top - h - 6);
+  p.style.left = left + 'px'; p.style.top = top + 'px';
+  ipopFor = b; b.setAttribute('aria-expanded', 'true');
+}
+// 詳細模式：有兌換過序號或藍新訂單的帳號，在 Email 旁顯示「序號 N」「訂單 N」小標籤；點一下看明細
+function infoBtn(s) {
+  const recs = redeemRecords(s);
+  if (!recs.length) return null;
+  const nc = recs.filter(r => r.kind === '序號').length, no = recs.length - nc;
+  const b = mk('button', 'ibtn', [nc ? '序號 ' + nc : '', no ? '訂單 ' + no : ''].filter(Boolean).join('・')); b.type = 'button';
+  b.setAttribute('aria-label', '開通紀錄（' + recs.length + ' 筆）'); b.setAttribute('aria-expanded', 'false');
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    if (ipopFor === b && ipopPinned) return closePop();
+    if (ipopFor !== b) openPop(b, recs);
+    ipopPinned = true;
+  });
+  b.addEventListener('keydown', e => e.stopPropagation());     // 不要觸發卡片展開
+  return b;
+}
+document.addEventListener('click', e => { if (ipopFor && !e.target.closest('#ipop')) closePop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+window.addEventListener('scroll', closePop, true);
+window.addEventListener('resize', closePop);
+
+/* ---------- 兩種模式共用：帳號操作按鈕（+30 天 / 停用或啟用 / 踢出裝置 / 刪除帳號） ---------- */
+function accountActions(box, s, i, cls, opts) {
+  const email = s.email, key = email.toLowerCase();
+  const c = (x) => ((cls || '') + ' ' + (x || '')).trim();
+  if (!(opts && opts.noAdd)) box.appendChild(btn('+30 天', () => { picked = key; act({ action:'grant', email, days:30 }, '已延長 30 天'); }, c()));
+  if (i.live) {
+    box.appendChild(btn('停用', () => { if (confirm('停用 ' + email + '？')) { picked = key; act({ action:'revoke', email }, '已停用'); } }, c()));
+  } else if (s.status !== 'active' && s.current_period_end) {      // 未開通（從來沒有到期日）的帳號不需要「啟用」，長按給天數即可
+    box.appendChild(btn('啟用', () => {
+      // 只解除停用、到期日不變；已過期或沒有到期日的帳號，需要再用上方加天數 / 到期日開通權限
+      picked = key;
+      act({ action:'enable', email }, i.future ? '已啟用 ' + email : '已解除停用：' + email + '（目前沒有有效期限，需要時再加天數）');
+    }, c()));
+  }
+  box.appendChild(btn('踢出裝置', () => {
+    if (confirm('踢出 ' + email + ' 的所有裝置？\n\n（需開啟裝置限制才有作用；對方約 15 秒內會看到提示）'))
+      act({ action:'reset_devices', email }, '已踢出所有裝置');
+  }, c()));
+  if (key !== myEmail) {
+    box.appendChild(btn('刪除帳號', () => {
+      if (confirm('永久刪除 ' + email + ' 的帳號？\n\n會移除登入資料與訂閱紀錄，他兌換過、被指派的序號紀錄也會一併清除，無法復原。\n付費會員請先到藍新後台終止定期定額。'))
+        { picked = ''; act({ action:'delete_user', email }, '已刪除帳號'); }
+    }, c('danger')));
+  }
+}
+
+/* =====================================================================
+ *  簡單模式（卡片）
+ * ===================================================================== */
+function target() {
+  const raw = $('sQ').value.trim(), q = raw.toLowerCase();
+  if (!q) return null;
+  const subOf = e => subs.find(s => (s.email || '').toLowerCase() === e);
+  const invOf = e => invites.find(v => v.email.toLowerCase() === e);
+  const mkS = s => ({ kind:'sub', email:s.email, s });
+  const mkI = v => ({ kind:'inv', email:v.email, v });
+  let x;
+  if (picked) { if ((x = subOf(picked))) return mkS(x); if ((x = invOf(picked))) return mkI(x); }
+  const nq = normEmail(raw);
+  if ((x = subOf(q) || subOf(nq))) return mkS(x);
+  if ((x = invOf(q) || invOf(nq))) return mkI(x);
+  const sh = subs.filter(s => acctMatch(s, q));
+  const ih = invites.filter(v => v.email.toLowerCase().includes(q));
+  if (sh.length === 1 && !ih.length) return mkS(sh[0]);
+  if (!sh.length && ih.length === 1) return mkI(ih[0]);
+  // 看起來像藍新訂單編號（開頭一長串數字）就不當成新帳號
+  if (!sh.length && !ih.length && EMAIL_RE.test(nq) && !/^\d{10,}/.test(raw)) return { kind:'new', email:nq };
+  return null;
+}
+
+// 到期日 / 剩餘天數（兩格連動）+ 快速加天數 + 帳號操作
+function fillManage(box, t) {
+  if (t.kind === 'sub') {
+    if (t.s.user_id) box.appendChild(usageBlock(t.s));                       // 使用紀錄（最後登入 / 在線時間 / 裝置）
+    const rb = recBlock(t.s); if (rb) box.appendChild(rb);                 // 開通紀錄（序號 / 藍新訂單）
+    box.appendChild(mk('p', 'note', '長按帳號（電腦可按右鍵）調整天數。'));
+    const ac = mk('div', 'acts'); accountActions(ac, t.s, info(t.s), '', { noAdd:true }); box.appendChild(ac);
+    return;
+  }
+  const today = todayTW();
+  const i = t.kind === 'sub' ? info(t.s) : null;
+  const base = t.kind === 'sub' && i.future && !i.isForever ? i.endStr : today;
+  let startDate = '', orig = '';
+  if (t.kind === 'sub') { startDate = orig = i.endStr; }
+  else if (t.kind === 'inv') { startDate = t.v.days < 36500 ? addDaysStr(today, Math.min(t.v.days, 3650)) : ''; }
+  else startDate = addDaysStr(today, 30);
+
+  const di = mk('input'); di.type = 'date'; di.value = startDate; di.setAttribute('aria-label', '到期日');
+  const dn = mk('input'); dn.type = 'text'; dn.inputMode = 'text'; dn.autocomplete = 'off'; dn.placeholder = '-1 結束'; dn.setAttribute('aria-label', '剩餘天數（-1 結束權限）');
+  dn.value = startDate && dayDiff(today, startDate) >= 0 ? String(dayDiff(today, startDate)) : '';
+
+  const save = async () => {
+    const d = di.value;
+    const email = t.emailInput ? normEmail(t.emailInput.value) : t.email;
+    if (!EMAIL_RE.test(email)) return toast('請輸入正確的 Google 帳號或 Email', true);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('請選擇日期或填入天數', true);
+    const k = dayDiff(todayTW(), d);
+    picked = email.toLowerCase();
+    if (t.kind === 'sub') {
+      if (k < 0 && !confirm('儲存後 ' + email + ' 的權限會立即結束，確定？')) return;
+      return act({ action:'set_expiry', email, date:d }, k < 0 ? '已結束 ' + email + ' 的權限' : '已更新：到期日 ' + d + '（剩 ' + k + ' 天）');
+    }
+    if (!(k >= 1 && k <= 3650)) return toast('日期需在今天之後、10 年內', true);
+    sv.disabled = true;
+    try {
+      await api('POST', { action:'grant', email, days:k });
+      toast('已開通：' + d + '（' + k + ' 天），對方還沒登入過，第一次登入時自動生效');
+      if (t.emailInput) { addOpen = false; addDraft = ''; $('sQ').value = email; }
+      await load();
+    } catch (e) { toast('操作失敗：' + e.message, true); }
+    sv.disabled = false;
+  };
+  const svLabel = t.kind === 'sub' ? (t.s.status === 'active' ? '儲存' : '儲存並啟用') : t.kind === 'inv' ? '更新開通' : '建立開通';
+  const sv = btn(svLabel, save, 'gold');
+  const dirty = () => { if (t.kind === 'sub') sv.hidden = !di.value || di.value === orig; };
+  if (t.kind === 'sub') sv.hidden = true;
+
+  di.addEventListener('input', () => { if (di.value) dn.value = dayDiff(todayTW(), di.value); dirty(); });
+  dn.addEventListener('input', () => {
+    const k = parseInt(dn.value.replace(/[−–—－]/g, '-'), 10);
+    if (k >= -1 && k <= 3650) di.value = addDaysStr(todayTW(), k);   // -1 = 昨天 = 立即結束權限
+    dirty();
+  });
+  const ed = mk('div', 'edit');
+  const f1 = mk('label', 'fld'); f1.appendChild(mk('span', '', '到期日（可輸入或點選）')); f1.appendChild(di);
+  const f2 = mk('label', 'fld n'); f2.appendChild(mk('span', '', '剩餘天數（-1 結束）')); f2.appendChild(dn);
+  ed.appendChild(f1); ed.appendChild(f2); ed.appendChild(sv);
+  box.appendChild(ed);
+
+  const adds = mk('div', 'adds');
+  adds.appendChild(mk('span', '', t.kind === 'sub' ? '再加' : '從今天起'));
+  [7, 30, 90, 365].forEach(k => adds.appendChild(btn((t.kind === 'sub' ? '+' : '') + k + ' 天', () => {
+    di.value = addDaysStr(base, k); dn.value = dayDiff(todayTW(), di.value); dirty();
+  }, 'chip')));
+  if (t.kind === 'sub') adds.appendChild(btn('-1 結束', () => {
+    di.value = addDaysStr(todayTW(), -1); dn.value = '-1'; dirty();
+  }, 'chip danger'));
+  box.appendChild(adds);
+
+  if (t.kind === 'sub') {
+    const ac = mk('div', 'acts'); accountActions(ac, t.s, i, '', { noAdd:true }); box.appendChild(ac);
+  } else if (t.kind === 'inv') {
+    const ac = mk('div', 'acts');
+    ac.appendChild(btn('取消開通', () => { if (confirm('取消 ' + t.email + ' 的開通？\n對方登入後就不會自動取得權限。')) { picked = ''; act({ action:'delete_invite', email:t.email }, '已取消開通'); } }, 'danger'));
+    box.appendChild(ac);
+  }
+}
+
+function rowCard(open, headFill, onClick, bodyFill) {
+  const c = mk('div', 'item' + (open ? ' open' : ''));
+  const head = mk('div', 'head'); head.tabIndex = 0; head.setAttribute('role', 'button');
+  head.setAttribute('aria-expanded', String(open));
+  headFill(head);
+  head.addEventListener('click', onClick);
+  head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } });
+  c.appendChild(head);
+  if (open && bodyFill) { const body = mk('div', 'body'); bodyFill(body); c.appendChild(body); }
+  return c;
+}
+const toggleCard = (email, open) => () => { if (email) { picked = open ? '' : email.toLowerCase(); renderSimple(); } };
+
+function sAdminCard(a) {
+  const key = 'admin:' + a.email, open = picked === key;
+  const c = rowCard(open, head => {
+    const l = mk('div');
+    const em = mk('div', 'email', a.email);
+    em.appendChild(mk('span', 'admtag', a.email === myEmail ? '管理員（你）' : '管理員'));
+    l.appendChild(em);
+    l.appendChild(mk('div', 'meta', '系統管理員・' + adminLoginText(a)));
+    head.appendChild(l);
+    const r = mk('div', 'remain', '無期限'); r.appendChild(mk('small', '', '完整權限'));
+    head.appendChild(r);
+  }, () => { picked = open ? '' : key; renderSimple(); }, body => {
+    const rows = [
+      ['身分', '系統管理員（不受到期日與裝置限制）'],
+      ['登入狀態', adminLoginText(a)],
+      a.created_at ? ['第一次登入', fmtDT(a.created_at)] : null,
+    ].filter(Boolean);
+    rows.forEach(([k, v]) => { const r = mk('div', 'meta'); r.appendChild(mk('b', '', k + '：')); r.appendChild(document.createTextNode(v)); body.appendChild(r); });
+    body.appendChild(mk('p', 'note', '管理員名單由 Vercel 環境變數 ADMIN_EMAILS 設定，這裡無法修改或刪除。'));
+  });
+  c.classList.add('adm');
+  return c;
+}
+
+function sCard(s) {
+  const key = (s.email || '').toLowerCase(), open = !!key && picked === key;
+  const i = info(s), n = online[s.user_id] || 0, us = usageOf(s);
+  return rowCard(open, head => {
+    const l = mk('div');
+    l.appendChild(mk('div', 'email', s.email || '(無 Email)'));
+    const mt = mk('div', 'meta', [s.source && s.source !== 'none' ? SRC[s.source] || '—' : '', statusLabel(s), n ? (n > 1 ? n + ' 台' : '') + '在線' + (us.since ? ' ' + durText(us.since) : '') : ''].filter(Boolean).join('・'));
+    l.appendChild(mt);
+    const r = mk('div', 'remain ' + (!i.live ? 'dim' : (!i.isForever && i.left <= 7 ? 'warn' : 'ok')),
+      i.isForever ? '無期限' : !s.current_period_end ? '未開通' : i.future ? '剩 ' + i.left + ' 天' : '已過期');
+    if (i.endStr) r.appendChild(mk('small', '', '到期 ' + i.endStr));
+    head.appendChild(l); head.appendChild(r);
+  }, toggleCard(s.email, open), body => fillManage(body, { kind:'sub', email:s.email, s }));
+}
+// 批次編輯中的卡片：點一下選取 / 取消，不展開、不長按
+function sSelCard(s) {
+  const key = (s.email || '').toLowerCase(), on = batchSel.has(key), i = info(s);
+  const c = rowCard(false, head => {
+    const ck = mk('span', 'ck'); const cb = mk('input'); cb.type = 'checkbox'; cb.checked = on; cb.tabIndex = -1; cb.setAttribute('aria-hidden', 'true');
+    ck.appendChild(cb); head.appendChild(ck);
+    const l = mk('div'); l.style.flex = '1'; l.style.minWidth = '0';
+    l.appendChild(mk('div', 'email', s.email));
+    l.appendChild(mk('div', 'meta', [s.source && s.source !== 'none' ? SRC[s.source] || '—' : '', statusLabel(s)].filter(Boolean).join('・')));
+    head.appendChild(l);
+    const r = mk('div', 'remain ' + (!i.live ? 'dim' : (!i.isForever && i.left <= 7 ? 'warn' : 'ok')),
+      i.isForever ? '無期限' : !s.current_period_end ? '未開通' : i.future ? '剩 ' + i.left + ' 天' : '已過期');
+    if (i.endStr) r.appendChild(mk('small', '', '到期 ' + i.endStr));
+    head.appendChild(r);
+    head.setAttribute('aria-pressed', String(on));
+  }, () => toggleSel(key), null);
+  c.classList.add('selmode'); if (on) c.classList.add('picked');
+  return c;
+}
+function sCardLP(s) {
+  if (batchOn) return s.email ? sSelCard(s) : sCard(s);
+  const c = sCard(s);
+  if (s.email) { const h = c.querySelector('.head'); h.classList.add('lp'); onLongPress(h, () => openAdjust(s)); }
+  return c;
+}
+function sInviteCard(v) {
+  const open = picked === v.email.toLowerCase();
+  return rowCard(open, head => {
+    const l = mk('div');
+    l.appendChild(mk('div', 'email', v.email));
+    l.appendChild(mk('div', 'meta', '待登入・已開通，第一次登入時自動生效'));
+    head.appendChild(l);
+    head.appendChild(mk('div', 'remain dim', v.days >= 36500 ? '無期限' : '登入後 ' + v.days + ' 天'));
+  }, toggleCard(v.email, open), body => fillManage(body, { kind:'inv', email:v.email, v }));
+}
+function sNewCard(t) {
+  const c = mk('div', 'item open');
+  const head = mk('div', 'head');
+  const l = mk('div');
+  l.appendChild(mk('div', 'email', t.emailInput ? '新增 / 開通' : t.email));
+  l.appendChild(mk('div', 'meta', t.emailInput ? '輸入對方的 Google 帳號或 Email（可省略 @gmail.com）' : '查無此帳號，建立後對方第一次登入時自動開通'));
+  head.appendChild(l);
+  if (t.emailInput) { head.appendChild(mk('div', 'remain dim', '收合')); head.addEventListener('click', () => { addOpen = false; renderSimple(); }); }
+  c.appendChild(head);
+  const body = mk('div', 'body');
+  if (t.emailInput) body.appendChild(t.emailInput);
+  fillManage(body, t);
+  c.appendChild(body);
+  return c;
+}
+
+// 帳號狀態：有效 / 已到期 / 停用 / 未開通（登入過但從來沒有到期日 = 拿到網址自己登入看看的人）
+function statusLabel(s) {
+  const i = info(s);
+  if (i.live) return '有效';
+  if (!s.current_period_end) return '未開通';
+  return s.status === 'active' ? '已到期' : '停用';
+}
+const pendingInvites = () => invites.filter(v => !v.used_at);      // 待登入：已開通、本人還沒登入過
+// 帳號篩選（簡單 / 詳細模式共用同一個篩選）
+function passFilter(s) {
+  const i = info(s);
+  if (filter === 'online') return !!online[s.user_id];               // 線上：5 分鐘內有活動
+  if (filter === 'live') return i.live;
+  if (filter === 'soon') return i.live && !i.isForever && i.left <= 7;
+  if (filter === 'off') return !i.live && !!s.current_period_end;
+  if (filter === 'none') return !i.live && !s.current_period_end;
+  if (filter === 'pending' || filter === 'admin') return false;
+  return true;
+}
+// 來源分頁：全部 / 付費 / 序號 / 手動 / 受邀 / 試用（沒有人的不顯示）；和下方狀態篩選可以一起用
+const SRC_TABS = ['all', 'paid', 'code', 'manual', 'invite', 'trial'];
+let srcTab = 'all';
+try { const t = localStorage.getItem('adminSrcTab'); if (SRC_TABS.includes(t)) srcTab = t; } catch (e) {}
+const srcSubs = () => srcTab === 'all' ? memberSubs() : memberSubs().filter(s => s.source === srcTab);
+function drawSrcTabs(sel) {
+  const nav = document.querySelector(sel); if (!nav) return;
+  const all = memberSubs(), cnt = { all: all.length + pendingInvites().length + (showAdmins ? admins.length : 0) };
+  all.forEach(s => { cnt[s.source] = (cnt[s.source] || 0) + 1; });
+  if (srcTab !== 'all' && !cnt[srcTab]) srcTab = 'all';
+  nav.textContent = '';
+  SRC_TABS.forEach(k => {
+    if (k !== 'all' && !cnt[k]) return;
+    const b = mk('button'); b.type = 'button'; b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(srcTab === k));
+    b.textContent = k === 'all' ? '全部' : SRC[k]; b.appendChild(mk('small', '', String(cnt[k])));
+    b.addEventListener('click', () => { srcTab = k; savePref('adminSrcTab', k); renderCurrent(); });
+    nav.appendChild(b);
+  });
+}
+const showPending = () => !batchOn && srcTab === 'all' && (filter === 'all' || filter === 'pending');
+// 系統管理員：設定開啟時才出現在帳號列表（「全部」或「管理員」篩選），排在最前面
+const adminSet = () => new Set(admins.map(a => a.email));
+const showAdminRows = () => !batchOn && showAdmins && srcTab === 'all' && (filter === 'all' || filter === 'admin' || filter === 'online');
+// 要顯示的管理員：「線上」篩選時只列出在線的
+const adminRows = () => filter === 'online' ? admins.filter(a => a.user_id && online[a.user_id]) : admins;
+// 一般帳號清單：顯示管理員時，管理員本人的資料列不要重複出現
+const memberSubs = () => showAdmins ? subs.filter(s => !adminSet().has((s.email || '').toLowerCase())) : subs;
+const adminMatch = (a, q) => !q || a.email.includes(q);
+function fmtDT(iso) {
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleString('sv-SE', { timeZone:'Asia/Taipei', hour12:false }).slice(0, 16); } catch (e) { return ''; }
+}
+const adminLoginText = a => !a.user_id ? '尚未登入過' : a.last_sign_in_at ? '最後登入 ' + fmtDT(a.last_sign_in_at) : '已註冊';
+function drawFilterChips(sel) {
+  const ms = srcSubs(), np = srcTab === 'all' ? pendingInvites().length : 0, na = showAdmins && srcTab === 'all' ? admins.length : 0;
+  const c = { all:ms.length + np + na, online:0, live:0, soon:0, off:0, none:0, pending:np, admin:na };
+  ms.forEach(s => {
+    const i = info(s);
+    if (online[s.user_id]) c.online++;
+    if (i.live) { c.live++; if (!i.isForever && i.left <= 7) c.soon++; }
+    else if (s.current_period_end) c.off++; else c.none++;
+  });
+  if (na) c.online += admins.filter(a => a.user_id && online[a.user_id]).length;   // 顯示管理員時，在線的管理員也算
+  const label = { all:'全部', online:'線上', live:'有效', soon:'7 天內到期', off:'已過期・停用', none:'未開通', pending:'待登入', admin:'管理員' };
+  document.querySelectorAll(sel + ' button').forEach(b => {
+    if (b.dataset.f === 'admin') b.hidden = !showAdmins || srcTab !== 'all' || batchOn;
+    if (b.dataset.f === 'pending' || b.dataset.f === 'none') b.hidden = srcTab !== 'all' || (batchOn && b.dataset.f === 'pending');      // 待登入 / 未開通 沒有來源；批次編輯時不能選待登入
+    b.textContent = label[b.dataset.f] + ' ' + c[b.dataset.f];
+    b.classList.toggle('sel', b.dataset.f === filter);
+  });
+}
+
+function renderSimple() {
+  drawSrcTabs('#sSrc');
+  if (srcTab !== 'all' && ['pending', 'none', 'admin'].includes(filter)) filter = 'all';
+  $('sAcctCount').textContent = subs.length ? '（' + subs.length + '）' : '';
+  const q = $('sQ').value.trim().toLowerCase();
+  const box = $('sList'); box.textContent = '';
+  let hasNew = false;
+  if (addOpen) {
+    const inp = mk('input', 'newEmail'); inp.type = 'text'; inp.inputMode = 'email'; inp.autocapitalize = 'off'; inp.spellcheck = false;
+    inp.placeholder = '對方的 Google 帳號或 Email'; inp.autocomplete = 'off';
+    inp.setAttribute('aria-label', 'Email'); inp.value = addDraft;
+    inp.addEventListener('input', () => { addDraft = inp.value; });
+    box.appendChild(sNewCard({ kind:'new', email:'', emailInput:inp })); hasNew = true;
+  } else {
+    const t = target();
+    if (t && t.kind === 'new') { box.appendChild(sNewCard(t)); hasNew = true; }
+  }
+  let adminN = 0;
+  if (showAdminRows()) adminRows().filter(a => adminMatch(a, q)).forEach(a => { box.appendChild(sAdminCard(a)); adminN++; });
+  const rows = srcSubs().filter(s => {
+    if (q && !acctMatch(s, q)) return false;
+    return passFilter(s);
+  });
+  rows.forEach(s => box.appendChild(sCardLP(s)));
+  const invLP = v => { const c = sInviteCard(v), h = c.querySelector('.head'); h.classList.add('lp'); onLongPress(h, () => openAdjust(null, v)); return c; };
+  let extra = 0;
+  // 待登入（預先授權：已開通、本人還沒登入過）：「全部」排在最後，或只看「待登入」
+  if (showPending()) pendingInvites().filter(v => !q || v.email.toLowerCase().includes(q)).forEach(v => { box.appendChild(invLP(v)); extra++; });
+  const em = $('sEmpty');
+  em.hidden = hasNew || rows.length + extra + adminN > 0;
+  em.textContent = q ? '找不到符合的帳號。'
+    : { admin:'沒有系統管理員資料。', none:'目前沒有未開通的帳號。', pending:'目前沒有待登入的帳號。', live:'目前沒有有效的帳號。', soon:'目前沒有 7 天內到期的帳號。', off:'目前沒有已過期或停用的帳號。' }[filter] || '目前沒有資料。';
+
+  // 篩選鈕（含人數）
+  drawFilterChips('#sFilters');
+
+  // 預先授權清單
+  $('sInvCount').textContent = invites.length ? '（' + invites.length + '）' : '';
+  const ib = $('sInvites'); ib.textContent = '';
+  if (!invites.length) ib.appendChild(mk('div', 'note', '目前沒有資料。'));
+  invites.forEach(v => {
+    const row = mk('div', 'inv');
+    const l = mk('div');
+    l.appendChild(mk('div', 'email', v.email));
+    l.appendChild(mk('div', 'meta', [v.days >= 36500 ? '無期限' : v.days + ' 天', v.used_at ? '已使用' : '待領取', '建立 ' + fmt(v.created_at)].join('・')));
+    row.appendChild(l);
+    const bs = mk('div', 'row');
+    bs.appendChild(btn('設定', () => { setTab('acct'); picked = v.email.toLowerCase(); $('sQ').value = v.email; renderSimple(); $('sList').scrollIntoView({ behavior:'smooth', block:'start' }); }));
+    bs.appendChild(btn('刪除', () => { if (confirm('刪除 ' + v.email + ' 的預先授權？')) act({ action:'delete_invite', email:v.email }, '已刪除'); }));
+    row.appendChild(bs);
+    ib.appendChild(row);
+  });
+}
+
+$('sQ').addEventListener('input', () => {
+  $('sAccts').open = true;
+  picked = '';                                     // 搜尋時一律收合，點帳號才展開
+  renderSimple();
+});
+$('sFilters').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  filter = b.dataset.f; renderSimple();
+});
+$('sAdd').addEventListener('click', () => {
+  $('sAccts').open = true;
+  addOpen = !addOpen;
+  if (addOpen && !addDraft && EMAIL_RE.test(normEmail($('sQ').value))) addDraft = $('sQ').value.trim();
+  renderSimple();
+  if (addOpen) { const i = document.querySelector('#sList input.newEmail'); if (i) i.focus(); }
+});
+
+/* =====================================================================
+ *  詳細模式（搜尋 + 開通 + 表格）
+ * ===================================================================== */
+function cell(tr, text, cls) { const td = mk('td', cls || '', text); tr.appendChild(td); return td; }
+function dTag(td, text, on) { td.textContent = ''; td.appendChild(mk('span', 'tag ' + (on ? 'on' : 'off'), text)); }
+function dSay(text, err) { toast(text, err); }
+
+function renderDetail() {
+  $('dSubCount').textContent = subs.length ? '（' + subs.length + '）' : '';
+  const tb = $('dSubs'); tb.textContent = '';
+  drawSrcTabs('#dSrc');
+  if (srcTab !== 'all' && ['pending', 'none', 'admin'].includes(filter)) filter = 'all';
+  drawFilterChips('#dFilters');
+  if (showAdminRows()) adminRows().forEach(a => {
+    const tr = document.createElement('tr');
+    tr.dataset.email = a.email; tr.className = 'admrow';
+    cell(tr, '', 'ck');
+    const ec = cell(tr, a.email, 'c-em'); ec.appendChild(mk('span', 'admtag', a.email === myEmail ? '管理員（你）' : '管理員'));
+    cell(tr, '管理員', 'c-src');
+    dTag(cell(tr, '', 'c-st'), '有效', true);
+    cell(tr, '無期限', 'c-left');
+    cell(tr, '無期限', 'c-exp');
+    cell(tr, '—', 'c-on none');
+    const ac = cell(tr, adminLoginText(a), 'act'); ac.style.color = 'var(--muted)'; ac.style.fontSize = '12px';
+    tb.appendChild(tr);
+  });
+  const shown = srcSubs().filter(passFilter);
+  shown.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.dataset.email = (s.email || '').toLowerCase();
+    const i = info(s);
+    { const ckc = cell(tr, '', 'ck');                                   // 批次編輯勾選欄
+      if (s.email) {
+        const cb = mk('input'); cb.type = 'checkbox'; cb.checked = batchSel.has(tr.dataset.email); cb.setAttribute('aria-label', '選取 ' + s.email);
+        cb.addEventListener('click', e => { e.stopPropagation(); toggleSel(tr.dataset.email); });
+        ckc.appendChild(cb);
+        if (batchSel.has(tr.dataset.email)) tr.classList.add('picked');
+        tr.addEventListener('click', e => { if (batchOn && !e.target.closest('button, input, a, select')) toggleSel(tr.dataset.email); });
+      } }
+    { const ec = cell(tr, s.email || '(無 Email)', 'c-em'); const ib = infoBtn(s); if (ib) ec.appendChild(ib); }   // 放在 Email 旁：手機版會隱藏來源欄
+    cell(tr, SRC[s.source] || '—', 'c-src');
+    dTag(cell(tr, '', 'c-st'), statusLabel(s), i.live);
+    const lc = cell(tr, i.isForever ? '無期限' : !s.current_period_end ? '—' : i.future ? i.left + ' 天' : '已過期', 'c-left');
+    if (i.future && !i.isForever) { if (!i.live) lc.style.opacity = '.5'; else if (i.left <= 7) lc.style.color = 'var(--gold)'; }
+
+    cell(tr, i.isForever ? '無期限' : (i.endStr || '—'), 'c-exp');      // 到期日只顯示；要修改請長按帳號
+    if (s.email) {
+      tr.tabIndex = 0;
+      onLongPress(tr, () => { if (!batchOn) openAdjust(s); });
+      tr.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === tr) { e.preventDefault(); openAdjust(s); } });
+    }
+
+    const n = online[s.user_id] || 0, us = usageOf(s);
+    const oc = cell(tr, n ? n + ' 台' + (us.since ? '・' + durText(us.since) : '') : us.last ? agoText(us.last) : '—', 'c-on' + (n || us.last ? '' : ' none'));
+    if (n) oc.style.color = 'var(--ok)'; else oc.style.color = 'var(--muted)';
+    oc.title = us.last ? '最後使用 ' + fmtDT(us.last) + (us.login ? '\n最後登入 ' + fmtDT(us.login) : '') : '';
+    const ac = cell(tr, '', 'act');
+    if (s.email) accountActions(ac, s, i, 'small', { noAdd:true });
+    tb.appendChild(tr);
+  });
+  const pend = pendingInvites();
+  $('dSubsWrap').hidden = filter === 'pending';
+  $('dSubsEmpty').hidden = filter === 'pending' ? pend.length > 0 : shown.length + (showAdminRows() ? adminRows().length : 0) > 0;
+  $('dSubsEmpty').textContent = filter === 'pending' ? '目前沒有待登入的帳號。' : subs.length ? '沒有符合這個篩選的帳號。' : '目前沒有資料。';
+
+  const ib = $('dInvites'); ib.textContent = '';
+  $('dInvCount').textContent = pend.length ? '（' + pend.length + '）' : '';
+  $('dInvBox').hidden = !pend.length || tab !== 'acct' || !showPending();
+  pend.forEach(v => {
+    const tr = document.createElement('tr');
+    tr.dataset.email = v.email.toLowerCase();
+    tr.tabIndex = 0; tr.className = 'lprow';
+    onLongPress(tr, () => openAdjust(null, v));
+    tr.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === tr) { e.preventDefault(); openAdjust(null, v); } });
+    cell(tr, v.email); cell(tr, v.days >= 36500 ? '無期限' : v.days + ' 天');
+    dTag(cell(tr, ''), v.used_at ? '已使用' : '待領取', !v.used_at);
+    cell(tr, fmt(v.created_at));
+    const ac = cell(tr, '', 'act');
+    ac.appendChild(btn('取消開通', () => { if (confirm('取消 ' + v.email + ' 的開通？\n對方登入後就不會自動取得權限。')) act({ action:'delete_invite', email:v.email }, '已取消開通'); }, 'small'));
+    ib.appendChild(tr);
+  });
+  $('dInvEmpty').hidden = true;
+  markHl();
+}
+
+// 長按（觸控 / 滑鼠按住約 0.5 秒）或按右鍵 → 執行 fn；按鈕上不觸發
+function onLongPress(el, fn) {
+  let timer = null, sx = 0, sy = 0, fired = false;
+  const skip = e => e.target.closest('button, input, a, select, .ibtn');
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } el.classList.remove('pressing'); };
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || skip(e)) return;
+    fired = false; sx = e.clientX; sy = e.clientY;
+    el.classList.add('pressing');
+    timer = setTimeout(() => { timer = null; fired = true; el.classList.remove('pressing'); fn(); }, 500);
+  });
+  el.addEventListener('click', e => { if (fired) { fired = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, cancel));
+  el.addEventListener('contextmenu', e => {
+    if (skip(e)) return;
+    e.preventDefault();
+    if (!fired) { cancel(); fn(); }
+  });
+}
+
+// 調整天數視窗：+7 / +30 / +90 / +365 或直接填剩餘天數 → 預覽 → 確認變更（會再跳一次確認）
+function openAdjust(s, inv) {
+  closeAdjust();
+  if (inv) s = { email:inv.email, status:'active', source:'invite', current_period_end:null };   // 待登入：還沒有帳號資料
+  const i = info(s), today = todayTW();
+  const base = i.future && !i.isForever ? i.endStr : today;          // 加天數從「目前到期日」接著加；沒有 / 已過期從今天起算
+  const curText = inv ? '待登入・登入後 ' + (inv.days >= 36500 ? '無期限' : inv.days + ' 天')
+    : i.isForever ? '無期限' : !s.current_period_end ? '未開通' : i.future ? i.endStr + '（剩 ' + i.left + ' 天）' : i.endStr + '（已過期）';
+  let target = '';
+
+  const mask = mk('div'); mask.id = 'adjMask';
+  const box = mk('div'); box.id = 'adjBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '調整天數');
+  box.appendChild(mk('div', 'at', s.email));
+  box.appendChild(mk('div', 'as', '目前：' + curText + (inv ? '' : '・' + (SRC[s.source] || '—') + (s.status === 'active' || !s.current_period_end ? '' : '・停用中'))));
+  if (!inv && s.user_id) {                                            // 使用狀況一行摘要
+    const u = usageOf(s);
+    box.appendChild(mk('div', 'as', (u.on.length ? '在線中' + (u.since ? '・已在線 ' + durText(u.since) : '') : u.last ? '最後使用 ' + fmtDT(u.last) : '尚未開啟過看盤頁') +
+      (u.login ? '・最後登入 ' + fmtDT(u.login) : '')));
+  }
+
+  const chips = mk('div', 'achips');
+  const dn = mk('input'); dn.type = 'text'; dn.inputMode = 'text'; dn.autocomplete = 'off'; dn.placeholder = '-1 結束';
+  dn.setAttribute('aria-label', '剩餘天數（-1 結束權限）');
+  const prev = mk('div', 'aprev');
+  const ok = btn('確認變更', () => {}, 'gold');
+
+  const show = () => {
+    chips.querySelectorAll('.btn').forEach(b => b.classList.remove('sel'));
+    if (!target) { prev.textContent = '選擇要加的天數，或填入剩餘天數。'; ok.disabled = true; return; }
+    const k = dayDiff(todayTW(), target);
+    prev.textContent = '';
+    if (inv) {                                                     // 待登入：天數從對方第一次登入那天起算
+      prev.appendChild(document.createTextNode('變更後：登入後 '));
+      prev.appendChild(mk('b', '', (k >= 1 ? k : 0) + ' 天'));
+      prev.appendChild(document.createTextNode('（從第一次登入那天起算）'));
+      ok.disabled = !(k >= 1) || k === inv.days;
+      return;
+    }
+    prev.appendChild(document.createTextNode('變更後：到期日 '));
+    prev.appendChild(mk('b', '', target));
+    prev.appendChild(document.createTextNode(k < 0 ? '（立即結束權限）' : '（剩 ' + k + ' 天）'));
+    ok.disabled = target === i.endStr;
+  };
+  [7, 30, 90, 365].forEach(n => {
+    const b = btn('+' + n + ' 天', () => {
+      target = addDaysStr(base, n); dn.value = String(dayDiff(todayTW(), target)); show(); b.classList.add('sel');
+    });
+    chips.appendChild(b);
+  });
+  dn.addEventListener('input', () => {
+    const k = parseInt(dn.value.replace(/[−–—－]/g, '-'), 10);
+    target = (k >= -1 && k <= 3650) ? addDaysStr(todayTW(), k) : '';
+    show();
+  });
+
+  const row = mk('label', 'arow');
+  row.appendChild(mk('span', '', '或直接設定剩餘')); row.appendChild(dn); row.appendChild(mk('span', '', '天'));
+  box.appendChild(mk('div', 'as', inv ? '開通天數：' : i.future && !i.isForever ? '從目前到期日再加：' : '從今天起算：'));
+  box.appendChild(chips); box.appendChild(row); box.appendChild(prev);
+
+  ok.onclick = () => {
+    if (!target) return;
+    const k = dayDiff(todayTW(), target);
+    if (inv) {                                                    // 待登入：更新開通天數（登入後從那天起算）
+      if (!(k >= 1 && k <= 3650)) return toast('待登入的帳號請設定 1～3650 天；要取消請按「取消開通」', true);
+      if (!confirm('確定把 ' + s.email + ' 的開通天數改成 ' + k + ' 天？\n\n目前：' + curText + '\n對方第一次登入時從那天起算。')) return;
+      closeAdjust();
+      return act({ action:'grant', email:s.email, days:k }, '已更新：' + s.email + ' 登入後 ' + k + ' 天');
+    }
+    const msg = '確定變更 ' + s.email + ' 的到期日？\n\n目前：' + curText + '\n變更後：' + target + (k < 0 ? '（立即結束權限）' : '（剩 ' + k + ' 天）') +
+      (s.status !== 'active' && s.current_period_end && k >= 0 ? '\n\n此帳號目前停用中，變更後會同時恢復啟用。' : '');
+    if (!confirm(msg)) return;
+    closeAdjust();
+    act({ action:'set_expiry', email:s.email, date:target }, k < 0 ? '已結束 ' + s.email + ' 的權限' : '已更新：到期日 ' + target + '（剩 ' + k + ' 天）');
+  };
+  const acts = mk('div', 'aacts');
+  acts.appendChild(btn('取消', closeAdjust)); acts.appendChild(ok);
+  box.appendChild(acts);
+
+  mask.appendChild(box);
+  mask.addEventListener('click', e => { if (e.target === mask) closeAdjust(); });
+  document.body.appendChild(mask);
+  show();
+  setTimeout(() => { const f = chips.querySelector('.btn'); if (f) f.focus(); }, 0);
+}
+function closeAdjust() { const m = $('adjMask'); if (m) m.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAdjust(); });
+
+// 開通 / 延長
+function dUpdatePrev() {
+  const d = $('dDate').value;
+  $('dPrev').textContent = /^\d{4}-\d{2}-\d{2}$/.test(d) ? '（剩 ' + dayDiff(todayTW(), d) + ' 天）' : '';
+}
+function dSetMode(m) {
+  dMode = m;
+  document.querySelectorAll('#dModes button').forEach(b => b.classList.toggle('sel', b.dataset.m === m));
+  $('dDaysBox').hidden = m !== 'days';
+  $('dChips').hidden = m !== 'days';
+  $('dDateBox').hidden = m !== 'date';
+  $('dGrant').textContent = m === 'date' ? '設定到期日' : '開通 / 延長';
+  dUpdatePrev();
+}
+document.querySelectorAll('#dModes button').forEach(b => b.addEventListener('click', () => dSetMode(b.dataset.m)));
+document.querySelectorAll('#dChips button').forEach(b => b.addEventListener('click', () => { $('dDays').value = b.dataset.d; }));
+$('dDate').addEventListener('input', dUpdatePrev);
+
+$('dGrant').addEventListener('click', async () => {
+  const email = normEmail($('dEmail').value);
+  if (!email) return dSay('請輸入 Google 帳號或 Email', true);
+  if (!EMAIL_RE.test(email)) return dSay('請輸入正確的 Google 帳號或 Email', true);
+  $('dGrant').disabled = true;
+  try {
+    if (dMode === 'date') {
+      const d = $('dDate').value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('請選擇或輸入到期日');
+      const n = dayDiff(todayTW(), d);
+      const known = subs.some(s => (s.email || '').toLowerCase() === email.toLowerCase());
+      if (known) {
+        if (n < 0 && !confirm('這個日期已經過了，儲存後該帳號會立即到期，確定？')) { $('dGrant').disabled = false; return; }
+        await api('POST', { action:'set_expiry', email, date:d });
+        dSay('已設定 ' + email + ' 到期日為 ' + d + '（剩 ' + n + ' 天）');
+      } else {
+        if (!(n >= 1 && n <= 3650)) throw new Error('尚未登入過的帳號，日期需在今天之後、10 年內');
+        await api('POST', { action:'grant', email, days:n });
+        dSay('已開通（' + n + ' 天，約到 ' + d + '），對方還沒登入過，第一次登入時自動生效');
+      }
+    } else {
+      const days = parseInt($('dDays').value.replace(/[−–—－]/g, '-'), 10);
+      if (days === -1) {                               // -1 = 立即結束權限
+        const known = subs.some(s => (s.email || '').toLowerCase() === email.toLowerCase());
+        if (!known) throw new Error('查無此帳號，無法結束權限');
+        if (!confirm('儲存後 ' + email + ' 的權限會立即結束，確定？')) { $('dGrant').disabled = false; return; }
+        await api('POST', { action:'set_expiry', email, date:addDaysStr(todayTW(), -1) });
+        dSay('已結束 ' + email + ' 的權限');
+      } else {
+        if (!(days >= 1)) throw new Error('請輸入天數（-1 代表結束權限）');
+        const r = await api('POST', { action:'grant', email, days });
+        dSay(r.mode === 'extended' ? '已設定 ' + days + ' 天' : '已開通 ' + days + ' 天，對方還沒登入過，第一次登入時自動生效');
+      }
+    }
+    $('dEmail').value = ''; await load();
+  } catch (e) { dSay('操作失敗：' + e.message, true); }
+  $('dGrant').disabled = false;
+});
+
+// 搜尋帳號：跳到該帳號並游標定位到剩餘天數欄
+let qItems = [], qCur = -1;
+function markHl() {
+  document.querySelectorAll('tr.hl').forEach(r => r.classList.remove('hl'));
+  if (!hlEmail) return;
+  document.querySelectorAll('#dSubs tr, #dInvites tr').forEach(r => { if (r.dataset.email === hlEmail) r.classList.add('hl'); });
+}
+function jumpTo(email, kind) {
+  setTab('acct');
+  hlEmail = email.toLowerCase(); markHl(); $('dQList').hidden = true;
+  const findTr = () => [...document.querySelectorAll(kind === 'inv' ? '#dInvites tr' : '#dSubs tr')].find(r => r.dataset.email === hlEmail);
+  let tr = findTr();
+  if (!tr && filter !== 'all') { filter = 'all'; renderDetail(); tr = findTr(); }   // 被篩選隱藏了 → 切回全部
+  if (!tr) return;
+  tr.scrollIntoView({ behavior:'smooth', block:'center' });
+  setTimeout(() => { try { tr.focus({ preventScroll:true }); } catch (e) {} }, 400);   // 定位到該列，按 Enter 或長按可調整天數
+}
+function remainText(s) {
+  const i = info(s), off = s.status === 'active' ? '' : '停用・';
+  if (!s.current_period_end) return off + '—';
+  if (i.isForever) return off + '無期限';
+  if (!i.future) return '已過期';
+  return off + '剩 ' + i.left + ' 天';
+}
+function drawList() {
+  const q = $('dQ').value.trim().toLowerCase(), box = $('dQList');
+  box.textContent = ''; qItems = []; qCur = -1;
+  if (!q) { box.hidden = true; return; }
+  const nq0 = normEmail(q);
+  subs.forEach(s => { const e = (s.email || '').toLowerCase(); if (acctMatch(s, q) || e === nq0) qItems.push({ email:s.email, kind:'sub', note:remainText(s) }); });
+  invites.forEach(v => { if (!v.used_at && v.email.toLowerCase().includes(q)) qItems.push({ email:v.email, kind:'inv', note:'待登入（已開通）' }); });
+  qItems = qItems.slice(0, 8);
+  qItems.forEach(it => {
+    const b = mk('button'); b.type = 'button';
+    b.appendChild(mk('span', '', it.email)); b.appendChild(mk('small', '', it.note));
+    b.addEventListener('click', () => jumpTo(it.email, it.kind));
+    box.appendChild(b);
+  });
+  if (!qItems.length) {
+    box.appendChild(mk('div', 'none', '找不到符合的帳號。'));
+    const nq = normEmail(q);
+    if (EMAIL_RE.test(nq)) {
+      const b = mk('button', '', '帶入上方「開通 / 延長」：' + nq); b.type = 'button';
+      b.addEventListener('click', () => { $('dEmail').value = nq; box.hidden = true; $('dEmail').scrollIntoView({ behavior:'smooth', block:'center' }); $('dEmail').focus({ preventScroll:true }); });
+      box.appendChild(b);
+    }
+  }
+  box.hidden = false;
+}
+function moveCur(d) {
+  const bs = $('dQList').querySelectorAll('button'); if (!bs.length || !qItems.length) return;
+  qCur = (qCur + d + qItems.length) % qItems.length;
+  bs.forEach((b, i) => b.classList.toggle('cur', i === qCur));
+  bs[qCur].scrollIntoView({ block:'nearest' });
+}
+$('dFilters').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  filter = b.dataset.f; renderDetail();
+});
+$('dQ').addEventListener('input', () => { if (!$('dQ').value.trim()) { hlEmail = ''; markHl(); } drawList(); });
+$('dQ').addEventListener('focus', drawList);
+$('dQ').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); moveCur(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); moveCur(-1); }
+  else if (e.key === 'Escape') { $('dQList').hidden = true; }
+  else if (e.key === 'Enter') { e.preventDefault(); const it = qItems[qCur >= 0 ? qCur : 0]; if (it) jumpTo(it.email, it.kind); }
+});
+document.addEventListener('click', e => { if (!$('dQ').parentNode.contains(e.target)) $('dQList').hidden = true; });
+
+/* =====================================================================
+ *  序號（兩種模式共用同一套畫面）
+ * ===================================================================== */
+let codes = [], orders = [], lastBatch = [], autoAssign = false;
+const codePanels = [];
+const codeSel = new Set();            // 已勾選的序號（兩種模式共用）
+let codeQ = '', codeEdit = false, lastPick = -1, codeOrder = [];
+let codeLock = true;                 // 序號清單預設鎖定（只能看、複製）；按「編輯」才能勾選、批次修改 / 刪除 / 釋放
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;left:-999px';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); return ok;
+}
+const refreshCodes = () => codePanels.forEach(p => p.update());
+
+// 依搜尋字串篩選；回傳 { free, assigned, used, order }（order = 畫面由上到下的順序，shift 範圍選取用）
+// free＝未指派、assigned＝已指派給某帳號但還沒兌換、used＝已兌換
+function codeView() {
+  const q = codeQ;
+  const hit = c => !q || [c.code, c.note, c.used_email, c.assigned_email].some(v => v && String(v).toLowerCase().includes(q));
+  const free = codes.filter(c => !c.used_at && !c.assigned_email && hit(c));
+  const assigned = codes.filter(c => !c.used_at && c.assigned_email && hit(c));
+  const used = codes.filter(c => c.used_at && hit(c));
+  return { free, assigned, used, order: free.concat(assigned, used) };
+}
+// 帳號部分隱碼：teamkp86@gmail.com → te***6@gmail.com
+function maskEmail(e) {
+  const [l, d] = String(e || '').split('@');
+  if (!d) return String(e || '');
+  return l.slice(0, l.length <= 2 ? 1 : 2) + '***' + (l.length > 3 ? l.slice(-1) : '') + '@' + d;
+}
+// 「帳號(遮碼)<Tab>序號」一行一組，貼到記事本就是整齊的兩欄
+const pairText = list => list.map(c => maskEmail(c.assigned_email) + '\t' + c.code).join('\n');
+const selectedList = () => codes.filter(c => codeSel.has(c.code));
+// 已使用序號的剩餘天數：從兌換日起算經過幾天，再以該帳號目前的實際權限為上限
+// （帳號被停用 / 已過期 / 被改成 -1 → 0；帳號已刪除 → null 不顯示）
+function codeLeft(c) {
+  const s = subs.find(x => (x.email || '').toLowerCase() === String(c.used_email || '').toLowerCase());
+  if (!s) return null;
+  let left = c.days - dayDiff(fmt(c.used_at), todayTW());
+  left = Math.max(0, Math.min(c.days, left));
+  const i = info(s);
+  if (!i.live) left = 0;
+  else if (!i.isForever) left = Math.min(left, Math.max(0, i.left));
+  return left;
+}
+
+async function codeAct(body, okText) {
+  try {
+    const r = await api('POST', body);
+    toast(typeof okText === 'function' ? okText(r) : okText);
+    await load();
+  } catch (e) { toast('操作失敗：' + e.message, true); }
+}
+
+function initCodePanel(root) {
+  root.textContent = '';
+  // ---- 產生 ----
+  const form = mk('div', 'row cform');
+  const cnt = mk('input'); cnt.type = 'number'; cnt.min = '1'; cnt.max = '100'; cnt.value = '1'; cnt.inputMode = 'numeric';
+  cnt.style.width = '58px'; cnt.setAttribute('aria-label', '產生幾組');
+  const dys = mk('input'); dys.type = 'number'; dys.min = '1'; dys.max = '3650'; dys.value = '30'; dys.inputMode = 'numeric';
+  dys.style.width = '68px'; dys.setAttribute('aria-label', '每組天數');
+  const note = mk('input'); note.type = 'text'; note.placeholder = '備註（選填）'; note.maxLength = 100;
+  note.style.cssText = 'flex:1 1 110px'; note.setAttribute('aria-label', '備註');
+  const go = btn('產生', async () => {
+    const n = parseInt(cnt.value, 10), d = parseInt(dys.value, 10);
+    if (!(n >= 1 && n <= 100)) return toast('數量請填 1～100', true);
+    if (!(d >= 1 && d <= 3650)) return toast('天數請填 1～3650', true);
+    const nt = note.value.trim();
+    if (!confirm('產生 ' + n + ' 組序號，每組 ' + d + ' 天' + (nt ? '\n備註：' + nt : '') + '\n\n確定要產生嗎？')) return;
+    go.disabled = true;
+    try {
+      const r = await api('POST', { action:'create_codes', count:n, days:d, note:note.value.trim() });
+      lastBatch = (r.codes || []).map(c => c.code);
+      note.value = '';
+      toast('已產生 ' + lastBatch.length + ' 組序號（每組 ' + d + ' 天）' + (r.assigned ? '，已自動指派 ' + r.assigned + ' 組給等待中的帳號' : ''));
+      await load();
+    } catch (e) { toast('操作失敗：' + e.message, true); }
+    go.disabled = false;
+  }, 'gold');
+  [cnt, dys, note].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } }));
+  form.appendChild(mk('span', '', '產生'));  form.appendChild(cnt);
+  form.appendChild(mk('span', '', '組，每組')); form.appendChild(dys);
+  form.appendChild(mk('span', '', '天'));    form.appendChild(note); form.appendChild(go);
+  root.appendChild(form);
+
+  // ---- 搜尋 / 批次操作列 / 清單 ----
+  const search = mk('input'); search.type = 'search'; search.placeholder = '搜尋序號 / 備註 / 兌換者 Email';
+  search.setAttribute('aria-label', '搜尋序號');
+  search.addEventListener('input', () => {
+    codeQ = search.value.trim().toLowerCase();
+    codeSel.clear(); lastPick = -1;              // 換搜尋條件就清掉勾選，避免誤刪看不到的序號
+    refreshCodes();
+  });
+  const lockBtn = btn('編輯', () => {
+    codeLock = !codeLock;
+    if (codeLock) { codeSel.clear(); codeEdit = false; lastPick = -1; }   // 回到鎖定就清掉勾選
+    refreshCodes();
+  }, 'small');
+  const tools = mk('div', 'ctools'); tools.appendChild(search); tools.appendChild(lockBtn);
+  root.appendChild(tools);
+  const bar = mk('div', 'cbar'); bar.hidden = true;
+  root.appendChild(bar);
+  const list = mk('div');
+  root.appendChild(list);
+
+  function drawBar() {
+    bar.textContent = '';
+    bar.hidden = codeLock || !codeSel.size;
+    if (codeLock || !codeSel.size) { codeEdit = false; return; }
+    const sel = selectedList(), selUnused = sel.filter(c => !c.used_at), selUsed = sel.length - selUnused.length;
+    const selAssigned = selUnused.filter(c => c.assigned_email);
+    bar.appendChild(mk('span', 'cnt', '已選 ' + sel.length + ' 組' + (selUsed ? '（已使用 ' + selUsed + '）' : '')));
+    bar.appendChild(btn('複製', async () => {
+      if (!selUnused.length) return toast('所選的都是已使用的序號', true);
+      toast((await copyText(selUnused.map(c => c.code).join('\n'))) ? '已複製 ' + selUnused.length + ' 組序號' : '複製失敗，請手動選取', false);
+    }, 'small'));
+    if (selAssigned.length) {
+      bar.appendChild(btn('複製 帳號/序號', async () =>
+        toast((await copyText(pairText(selAssigned))) ? '已複製 ' + selAssigned.length + ' 組（帳號已部分隱碼）' : '複製失敗，請手動選取', false), 'small'));
+      bar.appendChild(btn('釋放', () => {
+        if (!confirm('釋放 ' + selAssigned.length + ' 組已指派、尚未兌換的序號？\n序號會回到可用清單，這些帳號之後不會再被自動指派。')) return;
+        const list2 = selAssigned.map(c => c.code);
+        codeSel.clear();
+        codeAct({ action:'release_codes', codes:list2 }, r => '已釋放 ' + (r && r.released != null ? r.released : list2.length) + ' 組序號');
+      }, 'small'));
+    }
+    bar.appendChild(btn(codeEdit ? '收起' : '改天數/備註', () => { codeEdit = !codeEdit; refreshCodes(); }, 'small'));
+    bar.appendChild(btn('刪除', () => {
+      if (!confirm('刪除所選的 ' + sel.length + ' 組序號？' + (selUsed ? '\n其中 ' + selUsed + ' 組已使用，只會刪除紀錄，已開通的權限不受影響。' : ''))) return;
+      const list2 = sel.map(c => c.code);
+      codeSel.clear();
+      codeAct({ action:'delete_codes', codes:list2 }, r => '已刪除 ' + (r && r.deleted != null ? r.deleted : list2.length) + ' 組序號');
+    }, 'small danger'));
+    bar.appendChild(btn('取消選取', () => { codeSel.clear(); lastPick = -1; refreshCodes(); }, 'small'));
+
+    if (codeEdit) {
+      const ed = mk('div', 'cedit');
+      const ed1 = mk('input'); ed1.type = 'number'; ed1.min = '1'; ed1.max = '3650'; ed1.inputMode = 'numeric';
+      ed1.placeholder = '天數'; ed1.style.width = '84px'; ed1.setAttribute('aria-label', '新的天數（留空不改）');
+      const ed2 = mk('input'); ed2.type = 'text'; ed2.maxLength = 100; ed2.placeholder = '備註（留空不改）';
+      ed2.style.cssText = 'flex:1 1 120px'; ed2.setAttribute('aria-label', '新的備註（留空不改）');
+      const ok = btn('套用', () => {
+        const d = ed1.value.trim(), n = ed2.value.trim();
+        if (!d && !n) return toast('請填新的天數或備註（留空代表不修改）', true);
+        if (d && !(parseInt(d, 10) >= 1 && parseInt(d, 10) <= 3650)) return toast('天數請填 1～3650', true);
+        if (!selUnused.length) return toast('已使用的序號不能修改，請選擇未使用的序號', true);
+        const body = { action:'update_codes', codes:selUnused.map(c => c.code) };
+        if (d) body.days = parseInt(d, 10);
+        if (n) body.note = n;
+        codeEdit = false;
+        codeAct(body, r => '已更新 ' + (r && r.updated != null ? r.updated : selUnused.length) + ' 組序號' + (selUsed ? '（已使用的 ' + selUsed + ' 組不修改）' : ''));
+      }, 'small gold');
+      [ed1, ed2].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } }));
+      ed.appendChild(mk('span', 'cmeta', '改成')); ed.appendChild(ed1); ed.appendChild(mk('span', 'cmeta', '天')); ed.appendChild(ed2); ed.appendChild(ok);
+      bar.appendChild(ed);
+    }
+  }
+
+  // 區段標題：附「全選」勾選框（只選目前畫面上看得到的）
+  function head(label, arr, extra) {
+    const h = mk('div', 'chead');
+    const n = arr.filter(c => codeSel.has(c.code)).length;
+    if (!codeLock) {
+      const cb = mk('input'); cb.type = 'checkbox'; cb.setAttribute('aria-label', '全選' + label);
+      cb.checked = arr.length > 0 && n === arr.length;
+      cb.indeterminate = n > 0 && n < arr.length;
+      cb.disabled = !arr.length;
+      cb.addEventListener('change', () => {
+        if (cb.checked) arr.forEach(c => codeSel.add(c.code)); else arr.forEach(c => codeSel.delete(c.code));
+        lastPick = -1; refreshCodes();
+      });
+      h.appendChild(cb);
+    }
+    h.appendChild(mk('span', '', label + ' ' + arr.length + (n ? '（已選 ' + n + '）' : '')));
+    if (extra) { extra.classList.add('hbtn'); h.appendChild(extra); }
+    return h;
+  }
+
+  function row(c, used, idx) {
+    const r = mk('div', 'crow' + (used ? ' used' : '') + (!used && c.assigned_email ? ' assigned' : '') + (codeLock ? ' locked' : (codeSel.has(c.code) ? ' sel' : '')));
+    if (!codeLock) {
+      const cb = mk('input'); cb.type = 'checkbox'; cb.checked = codeSel.has(c.code); cb.setAttribute('aria-label', '選取 ' + c.code);
+      r.appendChild(cb);
+    }
+    const l = mk('div', 'cinfo');
+    l.appendChild(mk('div', 'ccode', c.code));
+    l.appendChild(mk('div', 'cmeta', used
+      ? [c.used_email || '(帳號已刪除)', '兌換 ' + fmt(c.used_at),
+         (k => k === null ? c.days + ' 天' : k > 0 ? '剩 ' + k + '/' + c.days + ' 天' : '已用完 0/' + c.days + ' 天')(codeLeft(c))].join('・')
+      : c.assigned_email
+        ? [c.days + ' 天', '指派給 ' + c.assigned_email, c.note || '', '指派 ' + fmt(c.assigned_at)].filter(Boolean).join('・')
+        : [c.days + ' 天', c.note || '', '建立 ' + fmt(c.created_at)].filter(Boolean).join('・')));
+    r.appendChild(l);
+    if (!used) r.appendChild(btn('複製', async () => toast((await copyText(c.code)) ? '已複製 ' + c.code : '複製失敗，請手動選取', false), 'small'));
+    // 點整列就切換勾選；按住 Shift 再點，會把兩次點擊之間的整段一起選取（或取消）
+    if (!codeLock) r.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      const on = !codeSel.has(c.code);
+      if (e.shiftKey && lastPick >= 0 && lastPick < codeOrder.length) {
+        const a = Math.min(lastPick, idx), b = Math.max(lastPick, idx);
+        for (let i = a; i <= b; i++) { if (on) codeSel.add(codeOrder[i].code); else codeSel.delete(codeOrder[i].code); }
+      } else if (on) codeSel.add(c.code); else codeSel.delete(c.code);
+      lastPick = idx;
+      refreshCodes();
+    });
+    return r;
+  }
+
+  return { update() {
+    if (search.value.trim().toLowerCase() !== codeQ) search.value = codeQ;
+    lockBtn.textContent = codeLock ? '編輯' : '完成';
+    lockBtn.classList.toggle('gold', !codeLock);
+    const v = codeView(); codeOrder = v.order;
+    drawBar();
+    list.textContent = '';
+    if (lastBatch.length) {
+      const b = mk('div', 'cbatch');
+      b.appendChild(mk('div', 'cmeta', '剛產生 ' + lastBatch.length + ' 組'));
+      const t = mk('div', 'ccode', lastBatch.join('\n')); t.style.cssText = 'white-space:pre-line;margin:4px 0 6px;max-height:160px;overflow:auto';
+      b.appendChild(t);
+      const bs = mk('div', 'row');
+      bs.appendChild(btn('複製全部', async () => toast((await copyText(lastBatch.join('\n'))) ? '已複製 ' + lastBatch.length + ' 組序號' : '複製失敗，請手動選取'), 'small gold'));
+      bs.appendChild(btn('關閉', () => { lastBatch = []; refreshCodes(); }, 'small'));
+      b.appendChild(bs); list.appendChild(b);
+    }
+    list.appendChild(head('未指派', v.free));
+    if (!v.free.length) list.appendChild(mk('div', 'note', codeQ ? '沒有符合的未指派序號。' : '目前沒有未指派的序號。'));
+    v.free.forEach((c, i) => list.appendChild(row(c, false, i)));
+    if (v.assigned.length || (autoAssign && !codeQ)) {
+      const copyAll = v.assigned.length ? btn('複製 帳號/序號', async () =>
+        toast((await copyText(pairText(v.assigned))) ? '已複製 ' + v.assigned.length + ' 組（帳號已部分隱碼）' : '複製失敗，請手動選取', false), 'small gold') : null;
+      list.appendChild(head('已指派（待兌換）', v.assigned, copyAll));
+      if (!v.assigned.length) list.appendChild(mk('div', 'note', '目前沒有已指派的序號。'));
+      v.assigned.forEach((c, i) => list.appendChild(row(c, false, v.free.length + i)));
+    }
+    if (v.used.length || !codeQ) {
+      list.appendChild(head('已使用', v.used));
+      v.used.forEach((c, i) => list.appendChild(row(c, true, v.free.length + v.assigned.length + i)));
+    }
+  } };
+}
+
+/* =====================================================================
+ *  帳號批次編輯
+ * ===================================================================== */
+// 目前列表看得到、可以選的帳號（不含管理員、待登入）
+function batchVisible() {
+  const q = view === 'simple' ? $('sQ').value.trim().toLowerCase() : '';
+  return srcSubs().filter(s => s.email && passFilter(s) && (!q || acctMatch(s, q))).map(s => s.email.toLowerCase());
+}
+function syncBulkBar() {
+  document.body.classList.toggle('batching', batchOn);
+  $('bulkBar').hidden = !batchOn;
+  ['sBatchBtn', 'dBatchBtn'].forEach(id => { const b = $(id); if (b) { b.textContent = batchOn ? '結束批次編輯' : '批次編輯'; b.classList.toggle('gold', batchOn); } });
+  if (!batchOn) return;
+  const vis = new Set(batchVisible()), hidden = [...batchSel].filter(e => !vis.has(e)).length;
+  $('bbCount').textContent = '已選 ' + batchSel.size + ' 人';
+  $('bbHidden').textContent = hidden ? '（其中 ' + hidden + ' 人不在目前列表）' : '';
+  const all = $('dSelAll'); if (all) { const v = [...vis]; all.checked = v.length > 0 && v.every(e => batchSel.has(e)); all.indeterminate = !all.checked && v.some(e => batchSel.has(e)); }
+}
+function setBatch(on) {
+  batchOn = on; if (!on) batchSel.clear();
+  if (on && (filter === 'pending' || filter === 'admin')) filter = 'all';
+  picked = ''; closeAdjust();
+  renderCurrent(); syncBulkBar();
+}
+function toggleSel(email) {
+  if (!email) return;
+  batchSel.has(email) ? batchSel.delete(email) : batchSel.add(email);
+  renderCurrent(); syncBulkBar();
+}
+['sBatchBtn', 'dBatchBtn'].forEach(id => $(id).addEventListener('click', () => setBatch(!batchOn)));
+$('bbDone').addEventListener('click', () => setBatch(false));
+$('bbNone').addEventListener('click', () => { batchSel.clear(); renderCurrent(); syncBulkBar(); });
+$('bbAll').addEventListener('click', () => { batchVisible().forEach(e => batchSel.add(e)); renderCurrent(); syncBulkBar(); });
+$('dSelAll').addEventListener('change', e => {
+  const v = batchVisible();
+  if (e.target.checked) v.forEach(x => batchSel.add(x)); else v.forEach(x => batchSel.delete(x));
+  renderCurrent(); syncBulkBar();
+});
+
+// 逐筆送出（同時 3 筆），沿用單一帳號的後台動作，結果跟一筆一筆做相同
+async function runBulk(title, makeBody, opts = {}) {
+  const list = [...batchSel];
+  if (!list.length) return toast('請先選取帳號', true);
+  const preview = list.slice(0, 8).join('\n') + (list.length > 8 ? '\n…等 ' + list.length + ' 人' : '');
+  if (!confirm('確定對 ' + list.length + ' 個帳號「' + title + '」？\n\n' + preview + (opts.note ? '\n\n' + opts.note : ''))) return;
+  if (opts.danger && !confirm('再次確認：' + title + ' ' + list.length + ' 個帳號，無法復原。')) return;
+  const btns = [...$('bulkBar').querySelectorAll('button, input')]; btns.forEach(b => b.disabled = true);
+  const fails = []; let done = 0, idx = 0;
+  const worker = async () => {
+    while (idx < list.length) {
+      const email = list[idx++];
+      try { await api('POST', makeBody(email)); } catch (e) { fails.push(email + '：' + e.message); }
+      done++; $('bbProg').textContent = '處理中 ' + done + ' / ' + list.length;
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  btns.forEach(b => b.disabled = false); $('bbProg').textContent = '';
+  const ok = list.length - fails.length;
+  if (fails.length) { toast(title + '：成功 ' + ok + '，失敗 ' + fails.length, true); console.warn('批次失敗', fails); alert('以下帳號失敗：\n\n' + fails.slice(0, 20).join('\n')); }
+  else toast(title + '：' + ok + ' 個帳號完成');
+  if (opts.clear) batchSel.clear();
+  try { await load(); } catch (e) {}
+  syncBulkBar();
+}
+$('bulkBar').querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
+  const d = parseInt(b.dataset.add, 10);
+  runBulk('加 ' + d + ' 天', email => ({ action:'grant', email, days:d }),
+    { note:'還有效的帳號從目前到期日往後加；已過期或未開通的從今天起算。停用中的帳號會一併恢復啟用。' });
+}));
+$('bbSetDate').addEventListener('click', () => {
+  const d = $('bbDate').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('請先選擇到期日', true);
+  runBulk('到期日改成 ' + d, email => ({ action:'set_expiry', email, date:d }), { note:'停用中的帳號會一併恢復啟用。' });
+});
+$('bbRevoke').addEventListener('click', () => runBulk('停用', email => ({ action:'revoke', email }),
+  { note:'到期日保留；付費（定期定額）會員下次扣款成功時會自動恢復。' }));
+$('bbEnable').addEventListener('click', () => runBulk('啟用', email => ({ action:'enable', email })));
+$('bbKick').addEventListener('click', () => runBulk('踢出裝置', email => ({ action:'reset_devices', email })));
+$('bbDelete').addEventListener('click', () => runBulk('刪除帳號', email => ({ action:'delete_user', email }),
+  { danger:true, clear:true, note:'登入帳號、訂閱紀錄、裝置紀錄會一起刪除。付費會員請先到藍新終止扣款。管理員帳號不會被刪除。' }));
+
+/* =====================================================================
+ *  批次開通（以信箱 / 帳號，或以藍新訂單編號）
+ * ===================================================================== */
+let bMode = 'email', bForever = false;
+const B_HINT = {
+  email: '一行一個（也可用逗號、空白分隔），可只打帳號，自動補上 @gmail.com。<br>已登入過的帳號直接延長；還沒登入過的，第一次登入時自動生效。',
+  order: '一行一筆：<b>帳號 訂單編號</b>（中間用空白、Tab 或逗號隔開）。<br>系統會向藍新確認已付款，依金額開通（1688 元 = 1 個月），每筆訂單只能用一次。<br>管理員批次開通一律從今天（或目前到期日）起加滿 1 個月，不受付款時間限制，可用於付款較早、使用期間已過的會員。',
+};
+const B_PH = {
+  email: 'appamit13\nsomeone@gmail.com\nfriend.name',
+  order: 'appamit13  20210610193531Etn50lpZGr\nsomeone@gmail.com  20210610193531Etn50daM7P',
+};
+function bParse() {
+  const text = $('bText').value;
+  if (bMode === 'email') {
+    const seen = new Set(), ok = [], bad = [];
+    text.split(/[\s,;，；、]+/).map(x => x.trim()).filter(Boolean).forEach(raw => {
+      const e = normEmail(raw);
+      if (!EMAIL_RE.test(e)) { bad.push(raw); return; }
+      if (!seen.has(e)) { seen.add(e); ok.push(e); }
+    });
+    return { ok, bad };
+  }
+  const ok = [], bad = [], seen = new Set();
+  text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+    const t = line.split(/[\s,;，；]+/).filter(Boolean);
+    if (t.length !== 2) { bad.push(line); return; }
+    // 有 @ 的那個當帳號；都沒有就「前帳號、後訂單」
+    let [a, o] = t;
+    if (o.includes('@') && !a.includes('@')) [a, o] = [o, a];
+    const e = normEmail(a);
+    if (!EMAIL_RE.test(e) || !/^[A-Za-z0-9_]{6,30}$/.test(o)) { bad.push(line); return; }
+    if (seen.has(o)) { bad.push(line + '（訂單重複）'); return; }
+    seen.add(o); ok.push({ email:e, orderNo:o });
+  });
+  return { ok, bad };
+}
+function bCountUpdate() {
+  const { ok, bad } = bParse();
+  $('bCount').textContent = ok.length || bad.length
+    ? '共 ' + ok.length + ' 筆' + (bad.length ? '・' + bad.length + ' 筆格式不正確（不會送出）' : '') : '';
+}
+function bSetMode(m) {
+  bMode = m;
+  document.querySelectorAll('#bModes button').forEach(b => b.classList.toggle('sel', b.dataset.m === m));
+  $('bHint').innerHTML = B_HINT[m];
+  $('bText').placeholder = B_PH[m].replace(/\\n/g, '\n');
+  $('bDaysRow').hidden = m !== 'email';
+  $('bResult').textContent = '';
+  bCountUpdate();
+}
+function bSyncDays() {
+  $('bDays').disabled = bForever;
+  document.querySelectorAll('#bChips button').forEach(b => b.classList.toggle('sel',
+    b.dataset.d === 'forever' ? bForever : (!bForever && b.dataset.d === String(parseInt($('bDays').value, 10)))));
+}
+function bShowResults(results, bad) {
+  const box = $('bResult'); box.textContent = '';
+  if (!results.length && !bad.length) return;
+  const okN = results.filter(r => r.ok).length;
+  box.appendChild(mk('p', 'note', '完成：成功 ' + okN + ' 筆・失敗 ' + (results.length - okN + bad.length) + ' 筆'));
+  const list = mk('div', 'bres');
+  const add = (ok, who, msg) => {
+    const r = mk('div', 'brow ' + (ok ? 'ok' : 'bad'));
+    r.appendChild(mk('span', 'bmark', ok ? '✓' : '✕'));
+    r.appendChild(mk('span', 'bwho', who));
+    r.appendChild(mk('span', 'bmsg', msg));
+    list.appendChild(r);
+  };
+  results.forEach(r => {
+    const who = r.orderNo ? r.email + '  ' + r.orderNo : r.email;
+    const msg = r.ok
+      ? (r.mode === 'extended' ? '已開通 / 延長' : '已開通（尚未登入）') + (r.months ? '（' + r.months + ' 個月）' : '')
+      : (r.msg || '失敗');
+    add(r.ok, who, msg);
+  });
+  bad.forEach(x => add(false, x, '格式不正確，未送出'));
+  box.appendChild(list);
+  if (results.length - okN + bad.length) {
+    const failText = results.filter(r => !r.ok).map(r => r.orderNo ? r.email + ' ' + r.orderNo : r.email).concat(bad).join('\n');
+    const bs = mk('div', 'row'); bs.style.marginTop = '6px';
+    bs.appendChild(btn('把失敗的放回輸入框', () => { $('bText').value = failText; bCountUpdate(); $('bText').focus(); }, 'small'));
+    box.appendChild(bs);
+  }
+}
+document.querySelectorAll('#bModes button').forEach(b => b.addEventListener('click', () => bSetMode(b.dataset.m)));
+$('bText').addEventListener('input', bCountUpdate);
+$('bDays').addEventListener('input', bSyncDays);
+document.querySelectorAll('#bChips button').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.d === 'forever') bForever = !bForever;
+  else { bForever = false; $('bDays').value = b.dataset.d; }
+  bSyncDays();
+}));
+// 貼上：讀取剪貼簿，輸入框是空的就直接放入，已有內容就接在最後一行後面
+$('bPaste').addEventListener('click', async () => {
+  const ta = $('bText');
+  let text = '';
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('unsupported');
+    text = await navigator.clipboard.readText();
+  } catch (e) {
+    ta.focus();
+    return toast('瀏覽器不允許讀取剪貼簿，請在輸入框長按選「貼上」，或按 Ctrl+V（Mac：⌘+V）', true);
+  }
+  text = String(text || '').replace(/\r\n?/g, '\n').trim();
+  if (!text) return toast('剪貼簿是空的', true);
+  ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n' + text : text;
+  $('bResult').textContent = '';
+  bCountUpdate();
+  ta.focus(); ta.scrollTop = ta.scrollHeight;
+  const { ok, bad } = bParse();
+  toast('已貼上，目前共 ' + ok.length + ' 筆' + (bad.length ? '（' + bad.length + ' 筆格式不正確）' : ''), false);
+});
+$('bClear').addEventListener('click', () => { $('bText').value = ''; $('bResult').textContent = ''; bCountUpdate(); });
+$('bGo').addEventListener('click', async () => {
+  const { ok, bad } = bParse();
+  if (!ok.length) return toast(bad.length ? '沒有格式正確的資料，請檢查輸入內容' : '請先輸入要開通的名單', true);
+  let days = 0;
+  if (bMode === 'email' && !bForever) {
+    days = parseInt($('bDays').value, 10);
+    if (!(days >= 1 && days <= 3650)) return toast('天數請填 1～3650', true);
+  }
+  const what = bMode === 'email'
+    ? '批次開通 ' + ok.length + ' 個帳號，每個 ' + (bForever ? '無期限' : days + ' 天')
+    : '批次以藍新訂單開通 ' + ok.length + ' 筆（會向藍新確認已付款，依金額開通）';
+  if (!confirm(what + (bad.length ? '\n\n另有 ' + bad.length + ' 筆格式不正確，不會送出。' : '') + '\n\n確定執行？')) return;
+
+  const go = $('bGo'); go.disabled = true; $('bClear').disabled = true;
+  const results = [];
+  const size = bMode === 'email' ? 50 : 10;             // 訂單要逐筆查藍新，每批少一點避免逾時
+  try {
+    for (let i = 0; i < ok.length; i += size) {
+      go.textContent = '處理中 ' + Math.min(i + size, ok.length) + ' / ' + ok.length;
+      const part = ok.slice(i, i + size);
+      const body = bMode === 'email'
+        ? { action:'batch_grant', emails:part, days, forever:bForever }
+        : { action:'batch_orders', items:part };
+      const r = await api('POST', body);
+      results.push(...(r.results || []));
+    }
+    const okN = results.filter(r => r.ok).length;
+    toast('批次開通完成：成功 ' + okN + ' 筆' + (results.length - okN + bad.length ? '，失敗 ' + (results.length - okN + bad.length) + ' 筆' : ''), okN === 0);
+  } catch (e) {
+    toast('批次開通中斷：' + e.message + (results.length ? '（已處理 ' + results.length + ' 筆）' : ''), true);
+  }
+  bShowResults(results, bad);
+  go.textContent = '批次開通'; go.disabled = false; $('bClear').disabled = false;
+  try { await load(); } catch (e) {}
+});
+
+/* =====================================================================
+ *  訂單查詢（只查不開通）
+ * ===================================================================== */
+function cParse() {
+  const seen = new Set(), ok = [], bad = [];
+  $('cText').value.split(/[\s,;，；、]+/).map(x => x.trim()).filter(Boolean).forEach(o => {
+    if (!/^[A-Za-z0-9_]{6,30}$/.test(o)) { bad.push(o); return; }
+    if (!seen.has(o)) { seen.add(o); ok.push(o); }
+  });
+  return { ok, bad };
+}
+function cCountUpdate() {
+  const { ok, bad } = cParse();
+  $('cCount').textContent = ok.length || bad.length ? '共 ' + ok.length + ' 筆' + (bad.length ? '・' + bad.length + ' 筆格式不正確' : '') : '';
+}
+// 查詢結果的兌換狀態：尚未兌換（可自己兌換）／尚未兌換（不能自己兌換）／已兌換／未付款・查無
+let cLast = null, cFilter = 'all';
+function cGroup(r) {
+  if (r.error || !r.found || !r.paid) return 'nopay';
+  if (r.redeemed) return 'done';
+  return r.selfRedeem === 'OK' ? 'open' : 'stuck';
+}
+// 分頁：未到期（付款期間或兌換帳號還有效）／已到期／未付款・查無
+function cTab(r) {
+  const g = cGroup(r);
+  if (g === 'nopay') return 'nopay';
+  const rem = cRemain(r);
+  return rem.n !== null && rem.n >= 0 ? 'valid' : 'expired';
+}
+// 剩餘天數：尚未兌換 → 付款期間還剩幾天；已兌換 → 兌換帳號目前剩幾天
+function cRemain(r) {
+  const g = cGroup(r);
+  if (g === 'open' || g === 'stuck') {
+    if (!r.validUntil) return { n:null, text:'—' };
+    const k = dayDiff(todayTW(), r.validUntil);
+    return k >= 0 ? { n:k, text:'剩 ' + k + ' 天（到 ' + r.validUntil + '）' } : { n:-1, text:'已過期（' + r.validUntil + '）' };
+  }
+  if (g === 'done') {
+    const s = subs.find(x => (x.email || '').toLowerCase() === String(r.redeemed.email || '').toLowerCase());
+    if (!s) return { n:null, text:'帳號已刪除' };
+    const i = info(s);
+    if (i.isForever) return { n:99999, text:'無期限' };
+    if (!i.live) return { n:-1, text:'帳號已到期' + (i.endStr ? '（' + i.endStr + '）' : '') };
+    return { n:i.left, text:'帳號剩 ' + i.left + ' 天（到 ' + i.endStr + '）' };
+  }
+  return { n:null, text:'—' };
+}
+const C_LABEL = { all:'全部', valid:'未到期', expired:'已到期', nopay:'未付款・查無' };
+function cRender(results, env, bad) {
+  if (results) cLast = { results, env, bad }; else ({ results, env, bad } = cLast || { results:[], env:'prod', bad:[] });
+  const box = $('cResult'); box.textContent = '';
+  if (!results.length && !bad.length) return;
+  const cnt = { all:results.length + bad.length, valid:0, expired:0, nopay:bad.length };
+  results.forEach(r => cnt[cTab(r)]++);
+  if (cFilter !== 'all' && !cnt[cFilter]) cFilter = 'all';
+
+  const top = mk('p', 'note');
+  top.appendChild(mk('span', 'envtag ' + env, env === 'prod' ? '正式環境' : '測試環境'));
+  top.appendChild(document.createTextNode('  共 ' + results.length + ' 筆，付款成功 ' + results.filter(r => r.paid).length + ' 筆'));
+  box.appendChild(top);
+
+  // 分頁：全部 / 未到期 / 已到期 / 未付款・查無
+  const tabs = mk('nav', 'tabs'); tabs.setAttribute('role', 'tablist'); tabs.style.cssText = 'position:static;margin:4px 0 8px;background:none';
+  ['all', 'valid', 'expired', 'nopay'].forEach(k => {
+    const b = mk('button'); b.type = 'button'; b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(cFilter === k));
+    b.textContent = C_LABEL[k]; b.appendChild(mk('small', '', String(cnt[k])));
+    b.addEventListener('click', () => { cFilter = k; cRender(); });
+    tabs.appendChild(b);
+  });
+  box.appendChild(tabs);
+
+  // 整理表：依剩餘天數由少到多
+  const list = results.filter(r => cFilter === 'all' || cTab(r) === cFilter)
+    .map(r => ({ r, g:cGroup(r), t:cTab(r), rem:cRemain(r) }))
+    .sort((a, b) => {
+      const tOrder = { valid:0, expired:1, nopay:2 }, gOrder = { open:0, stuck:1, done:2, nopay:3 };
+      if (tOrder[a.t] !== tOrder[b.t]) return tOrder[a.t] - tOrder[b.t];
+      if (gOrder[a.g] !== gOrder[b.g]) return gOrder[a.g] - gOrder[b.g];      // 尚未兌換的排前面
+      return (a.rem.n === null ? 1e9 : a.rem.n) - (b.rem.n === null ? 1e9 : b.rem.n);
+    });
+  const badShown = (cFilter === 'all' || cFilter === 'nopay') ? bad : [];
+  const tbl = mk('div', 'bres stack');
+  const st = { open:'尚未兌換', stuck:'尚未兌換', done:'已兌換', nopay:'' };
+  list.forEach(({ r, g, rem }) => {
+    const row = mk('div', 'brow ' + (g === 'nopay' ? 'bad' : rem.n !== null && rem.n >= 0 ? 'ok' : ''));
+    row.appendChild(mk('span', 'bwho', r.orderNo));
+    const who = g === 'done' ? r.redeemed.email : g === 'nopay' ? (r.error ? '錯誤' : r.found ? r.statusText : '查無訂單') : st[g];
+    const m = mk('span', 'bmsg', who + (rem.text !== '—' ? '・' + rem.text : ''));
+    if (rem.n !== null && rem.n >= 0 && rem.n <= 7) m.style.color = 'var(--gold)';
+    row.appendChild(m);
+    tbl.appendChild(row);
+  });
+  badShown.forEach(o => { const row = mk('div', 'brow bad'); row.appendChild(mk('span', 'bwho', o)); row.appendChild(mk('span', 'bmsg', '格式不正確')); tbl.appendChild(row); });
+  if (!list.length && !badShown.length) tbl.appendChild(mk('div', 'brow', '這個分頁沒有資料。'));
+  box.appendChild(tbl);
+
+  const tools = mk('div', 'row'); tools.style.marginTop = '6px';
+  const nos = list.map(x => x.r.orderNo).concat(badShown);
+  tools.appendChild(btn('複製這 ' + nos.length + ' 筆訂單編號', async () => toast((await copyText(nos.join('\n'))) ? '已複製 ' + nos.length + ' 筆' : '複製失敗', false), 'small'));
+  const unredeemed = list.filter(x => x.g === 'open' || x.g === 'stuck');
+  if (unredeemed.length) {
+    tools.appendChild(btn('尚未兌換的 ' + unredeemed.length + ' 筆帶到批次開通', () => {
+      setTab('batch'); bSetMode('order');
+      $('bText').value = unredeemed.map(x => '帳號  ' + x.r.orderNo).join('\n'); bCountUpdate(); $('bText').focus();
+      toast('請把每行開頭的「帳號」換成對方的 Google 帳號，再按批次開通', false);
+    }, 'small'));
+  }
+  box.appendChild(tools);
+
+  // 詳細資料（摺疊）
+  const det = mk('details'); det.style.marginTop = '10px';
+  det.appendChild(mk('summary', '', '詳細資料（' + (list.length + badShown.length) + ' 筆）'));
+  const line = (card, k, v) => { if (!v) return; const d = mk('div', 'cl'); d.appendChild(document.createTextNode(k + '：')); d.appendChild(mk('b', '', v)); card.appendChild(d); };
+  list.forEach(({ r, rem }) => {
+    const good = r.paid && r.selfRedeem === 'OK';
+    const card = mk('div', 'ccard ' + (r.paid ? 'okc' : 'badc')); card.style.marginTop = '8px';
+    const h = mk('div', 'ch');
+    h.appendChild(mk('span', 'cno', r.orderNo));
+    h.appendChild(mk('span', 'cst', r.error ? '錯誤' : r.found ? r.statusText : '查無訂單'));
+    card.appendChild(h);
+    if (r.error) { card.appendChild(mk('div', 'cl', r.error)); det.appendChild(card); return; }
+    if (!r.found) {
+      card.appendChild(mk('div', 'cl', '藍新回覆：' + [r.code, r.message].filter(Boolean).join(' ') +
+        '。可能原因：沒有付款（只開了付款頁）、付款金額不是查詢的金額、或在別的商店付款。'));
+    } else {
+      line(card, '金額', 'NT$' + r.amt + (r.months ? '（' + r.months + ' 個月方案）' : ''));
+      line(card, '付款方式', r.paymentType);
+      line(card, '建立時間', r.createTime);
+      line(card, '付款時間', r.payTime);
+      line(card, '藍新交易序號', r.tradeNo);
+    }
+    line(card, '本系統兌換紀錄', r.redeemed ? r.redeemed.email + '（' + fmt(r.redeemed.at) + '，' + r.redeemed.months + ' 個月）' : r.found ? '尚未兌換' : '');
+    if (r.found) {
+      line(card, '付款涵蓋期間', r.validUntil ? (r.payTime || '').slice(0, 10) + ' ～ ' + r.validUntil : '');
+      line(card, '剩餘天數', rem.text !== '—' ? rem.text : '');
+      const v = mk('div', 'cv', '會員自己兌換：' + (r.selfRedeem === 'OK' ? '可以（開通到 ' + r.validUntil + '；帳號還有天數時接在後面加 ' + (r.months || 1) + ' 個月）' : r.selfRedeem));
+      v.style.color = good ? 'var(--ok)' : 'var(--muted)';
+      card.appendChild(v);
+    }
+    det.appendChild(card);
+  });
+  box.appendChild(det);
+}
+$('cText').addEventListener('input', cCountUpdate);
+$('cClear').addEventListener('click', () => { $('cText').value = ''; $('cResult').textContent = ''; cCountUpdate(); });
+$('cPaste').addEventListener('click', async () => {
+  try {
+    const t = String(await navigator.clipboard.readText() || '').trim();
+    if (!t) return toast('剪貼簿是空的', true);
+    $('cText').value = $('cText').value.trim() ? $('cText').value.replace(/\s+$/, '') + '\n' + t : t;
+    cCountUpdate();
+  } catch (e) { $('cText').focus(); toast('瀏覽器不允許讀取剪貼簿，請在輸入框長按選「貼上」，或按 Ctrl+V', true); }
+});
+$('cGo').addEventListener('click', async () => {
+  const { ok, bad } = cParse();
+  if (!ok.length) return toast(bad.length ? '訂單編號格式不正確' : '請先輸入藍新訂單編號', true);
+  if (ok.length > 100) return toast('一次最多 100 筆', true);
+  const amt = parseInt($('cAmt').value, 10);
+  const go = $('cGo'); go.disabled = true;
+  const results = []; let env = 'prod';
+  try {
+    for (let i = 0; i < ok.length; i += 10) {
+      go.textContent = '查詢中 ' + Math.min(i + 10, ok.length) + ' / ' + ok.length;
+      const r = await api('POST', { action:'check_orders', orderNos: ok.slice(i, i + 10), amt: amt > 0 ? amt : undefined });
+      env = r.env || env; results.push(...(r.results || []));
+    }
+  } catch (e) { toast('查詢失敗：' + e.message, true); }
+  cFilter = 'all';
+  cRender(results, env, bad);
+  go.textContent = '查詢'; go.disabled = false;
+});
+
+/* =====================================================================
+ *  共用：顯示偏好、設定、載入
+ * ===================================================================== */
+// 區塊摺疊狀態：記在這個瀏覽器（同一個區塊在簡單 / 詳細模式共用）
+let foldMap = {};
+try { foldMap = JSON.parse(localStorage.getItem('adminFold') || '{}') || {}; } catch (e) {}
+function initFold() {
+  document.querySelectorAll('details[data-key]').forEach(el => {
+    const k = el.dataset.key;
+    el.open = k in foldMap ? !!foldMap[k] : el.dataset.def === 'open';
+    el.addEventListener('toggle', () => {
+      foldMap[k] = el.open;
+      try { localStorage.setItem('adminFold', JSON.stringify(foldMap)); } catch (e) {}
+    });
+  });
+}
+function savePref(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function applyPrefs() {
+  $('vS').hidden = view !== 'simple';
+  $('vD').hidden = view !== 'detail';
+  $('wrap').className = 'wrap ' + view;
+  $('selView').value = view;
+  (view === 'simple' ? $('slotS') : $('slotD')).appendChild($('setBox'));   // 設定區放到目前模式的位置
+  applyTab();
+}
+function renderCurrent() { if (view === 'simple') renderSimple(); else renderDetail(); if (typeof syncBulkBar === 'function' && batchOn) syncBulkBar(); }
+
+// 分頁：帳號 / 批次開通 / 序號 / 設定（記在這個瀏覽器）
+const TABS = ['acct', 'batch', 'codes', 'check', 'set'];
+let tab = 'acct';
+try { const t = localStorage.getItem('adminTab'); if (TABS.includes(t)) tab = t; } catch (e) {}
+function applyTab() {
+  document.querySelectorAll('#main [data-tab]').forEach(el => {
+    let on = el.dataset.tab === tab;
+    if (el.id === 'dInvBox' && (!pendingInvites().length || !showPending())) on = false;
+    el.hidden = !on;
+    if (on && el.tagName === 'DETAILS') el.open = true;      // 分頁模式下區塊一律展開
+  });
+  document.querySelectorAll('#tabs button').forEach(b => {
+    const on = b.dataset.t === tab;
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+}
+// 點「目前線上 N 人」→ 帳號分頁只看線上的人
+document.getElementById('onlineSum').addEventListener('click', () => {
+  srcTab = 'all'; savePref('adminSrcTab', 'all'); filter = 'online';
+  setTab('acct'); renderCurrent();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+function setTab(t) { if (!TABS.includes(t)) return; if (t !== 'acct' && batchOn) setBatch(false); tab = t; savePref('adminTab', t); applyTab(); }
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) setTab(b.dataset.t); });
+$('tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const i = TABS.indexOf(tab), n = TABS[(i + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length];
+  setTab(n); const b = document.querySelector('#tabs button[data-t="' + n + '"]'); if (b) b.focus();
+});
+
+$('selView').addEventListener('change', () => {
+  view = $('selView').value === 'detail' ? 'detail' : 'simple'; savePref('adminView', view);
+  picked = ''; addOpen = false; applyPrefs();
+  renderCurrent();
+});
+
+$('optShowAdmins').addEventListener('change', async e => {
+  const on = e.target.checked;
+  try {
+    await api('POST', { action:'set_setting', key:'show_admins', value:on });
+    toast(on ? '帳號列表會顯示系統管理員' : '帳號列表不顯示系統管理員');
+    await load();
+  } catch (err) { e.target.checked = !on; toast('設定失敗：' + err.message, true); }
+});
+$('optAutoCode').addEventListener('change', async e => {
+  const on = e.target.checked;
+  try {
+    const r = await api('POST', { action:'set_setting', key:'auto_assign_code', value:on });
+    autoAssign = on;
+    toast(on ? '已開啟自動指派序號' + (r && r.assigned ? '（補發 ' + r.assigned + ' 組）' : '') : '已關閉自動指派序號');
+    await load();
+  } catch (err) { e.target.checked = !on; toast('設定失敗：' + err.message, true); }
+});
+function syncDevUi() { $('limitWrap').hidden = $('devMode').value !== 'limit'; }
+$('devMode').addEventListener('change', syncDevUi);
+$('optCountdown').addEventListener('change', async e => {
+  const on = e.target.checked;
+  try { await api('POST', { action:'set_setting', key:'show_countdown', value:on }); toast(on ? '已開啟倒數天數顯示' : '已關閉倒數天數顯示'); }
+  catch (err) { e.target.checked = !on; toast('設定失敗：' + err.message, true); }
+});
+$('btnDev').addEventListener('click', async () => {
+  const mode = $('devMode').value, limit = parseInt($('devLimit').value, 10), m = $('devMsg');
+  m.textContent = '';
+  if (mode === 'limit' && !(limit >= 1 && limit <= 20)) { m.textContent = '同時在線台數請填 1～20'; return; }
+  $('btnDev').disabled = true;
+  try {
+    await api('POST', { action:'set_setting', key:'device_mode', value:mode });
+    if (mode === 'limit') await api('POST', { action:'set_setting', key:'device_limit', value:limit });
+    toast(mode === 'off' ? '已關閉裝置限制' : mode === 'single' ? '已啟用單一裝置（約 15 秒內生效）' : '已啟用：最多同時 ' + limit + ' 台（約 15 秒內生效）');
+    await load();
+  } catch (e) { m.textContent = '設定失敗：' + e.message; }
+  $('btnDev').disabled = false;
+});
+
+function render(d) {
+  subs = d.subs || []; invites = d.invites || []; online = d.online || {}; devs = d.devices || {}; logins = d.logins || {};
+  { // 目前線上：5 分鐘內有活動的帳號數 / 裝置數（會員、管理員分開算；維護中會員無法使用，只會剩管理員）
+    const ids = Object.keys(online), dev = ids.reduce((n, k) => n + (online[k] || 0), 0);
+    const admIds = new Set((d.admins || []).map(a => a.user_id).filter(Boolean));
+    const nAdm = ids.filter(k => admIds.has(k)).length, nMem = ids.length - nAdm;
+    $('onlineSum').innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (ids.length ? 'var(--ok)' : 'var(--muted)') +
+      ';margin-right:6px;vertical-align:0"></span>目前線上 <b style="color:var(--text)">' + ids.length + '</b> 人（' + dev + ' 台裝置）' +
+      '<span style="color:var(--muted);margin-left:6px">會員 ' + nMem + '・管理員 ' + nAdm + '</span><span style="color:var(--gold);margin-left:6px">查看 ›</span>';
+  }
+  codes = d.codes || [];
+  orders = d.orders || [];
+  admins = (d.admins || []).map(a => Object.assign({}, a, { email:String(a.email || '').toLowerCase() })).filter(a => a.email);
+  showAdmins = !!d.showAdmins; $('optShowAdmins').checked = showAdmins;
+  if (!showAdmins && filter === 'admin') filter = 'all';
+  autoAssign = !!d.autoAssign; $('optAutoCode').checked = autoAssign;
+  { const have = new Set(codes.map(c => c.code)); [...codeSel].forEach(k => { if (!have.has(k)) codeSel.delete(k); }); }   // 已被刪除的就不再勾選
+  const unusedN = codes.filter(c => !c.used_at).length;
+  $('sCodeCount').textContent = unusedN ? '（' + unusedN + '）' : '';
+  $('dCodeCount').textContent = unusedN ? '（' + unusedN + '）' : '';
+  { const n = memberSubs().length + invites.filter(v => !v.used_at).length + (showAdmins ? admins.length : 0); $('tAcct').textContent = n ? n : ''; }
+  $('tCodes').textContent = unusedN ? unusedN : '';
+  codePanels.forEach(p => p.update());
+  $('optCountdown').checked = d.showCountdown !== false;
+  $('devMode').value = d.deviceMode || 'off';
+  $('devLimit').value = d.deviceLimit || 2;
+  syncDevUi();
+  syncSite(d);
+  syncAnn(d);
+  syncMq(d);
+  syncMt(d);
+  renderCurrent();
+}
+// ===== 網站導向 =====
+let siteCur = '';
+const siteName = u => u.replace(/^https?:\/\//, '');
+function syncSite(d) {
+  const sel = $('siteSel'), sites = d.sites || [];
+  siteCur = d.redirectTo || '';
+  sel.innerHTML = '';
+  sel.appendChild(new Option('不導向（每個網站都能用）', ''));
+  sites.forEach(u => sel.appendChild(new Option('全部導向 ' + siteName(u) + (u === location.origin ? '（目前這個網站）' : ''), u)));
+  sel.value = siteCur;
+  $('siteStatus').textContent = siteCur ? '導向 ' + siteName(siteCur).replace('.vercel.app', '') : '不導向';
+  $('siteStatus').classList.toggle('on', !!siteCur);
+
+}
+$('btnSite').addEventListener('click', async () => {
+  const v = $('siteSel').value;
+  if (v === siteCur) return toast('沒有變更');
+  const msg = v ? '確定把所有會員導向 ' + siteName(v) + '？\n\n在其他網站的會員會被自動轉過去，需要重新登入。' : '確定取消導向？\n\n會員可以使用任何一個網站。';
+  if (!confirm(msg)) return;
+  try {
+    await api('POST', { action:'set_setting', key:'redirect_to', value:v });
+    pingDashboards();
+    toast(v ? '已導向 ' + siteName(v) + '（約 10 秒內生效）' : '已取消導向');
+    await load();
+  } catch (err) { $('siteSel').value = siteCur; toast('設定失敗：' + err.message, true); }
+});
+// ===== 全站公告 =====
+let annCur = { mode:'off', text:'', delay:5 };
+const annDelayVal = () => { const n = Math.round(+$('annDelay').value); return Number.isFinite(n) ? Math.min(600, Math.max(0, n)) : 5; };
+const ANN_MODE = { off:'不顯示', admin:'只給管理員（測試）', all:'所有會員' };
+function syncAnn(d) {
+  const ta = $('annText'), a = d.announce || {};
+  const mode = a.mode || (a.on ? 'all' : 'off');
+  const dirty = (ta.dataset.loaded != null && ta.value !== ta.dataset.loaded) || ($('annMode').dataset.loaded != null && $('annMode').value !== $('annMode').dataset.loaded);
+  annCur = { mode, text: a.text || '', delay: a.delay == null ? 5 : a.delay };
+  if (!dirty) { ta.value = annCur.text; ta.dataset.loaded = annCur.text; $('annMode').value = mode; $('annMode').dataset.loaded = mode; $('annDelay').value = annCur.delay; }   // 有改過還沒儲存的內容，不要被自動更新蓋掉
+  $('annStatus').textContent = mode === 'off' ? '不顯示' : ANN_MODE[mode] + '・' + annCur.delay + ' 秒';
+  $('annStatus').classList.toggle('on', mode !== 'off');
+}
+// 預覽：和會員看到的視窗相同（15 秒倒數），只在這裡顯示，不會發布
+$('btnAnnPrev').addEventListener('click', () => {
+  const text = $('annText').value.trim();
+  if (!text) return toast('請先輸入公告內容', true);
+  const d = annDelayVal();
+  if (d > 0) toast('預覽：' + d + ' 秒後顯示（和會員開啟看盤頁後的時間相同）');
+  setTimeout(() => annPreview(text), d * 1000);
+});
+function annPreview(text) {
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(10,15,24,.8);display:flex;align-items:center;justify-content:center;padding:20px';
+  const box = document.createElement('div');
+  box.style.cssText = 'width:100%;max-width:420px;max-height:85vh;overflow:auto;background:#151d2b;border:1px solid #2a3547;border-radius:16px;padding:22px;color:#e8ebf1;box-shadow:0 20px 60px rgba(0,0,0,.5);box-sizing:border-box';
+  const tag = mk('div', '', '預覽（會員看不到）'); tag.style.cssText = 'display:inline-block;font-size:11px;color:#1b1608;background:#8a96ab;border-radius:6px;padding:2px 8px;margin-bottom:10px';
+  const h = mk('div', '', '📢 系統公告'); h.style.cssText = 'font-size:18px;font-weight:800;margin-bottom:12px';
+  const t = mk('div', '', text); t.style.cssText = 'font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:break-word;margin-bottom:18px';
+  const b = mk('button', '', '我知道了'); b.type = 'button';
+  b.style.cssText = 'display:block;width:100%;padding:12px;border-radius:10px;border:1px solid #d9b05a;background:#d9b05a;color:#1b1608;font:inherit;font-size:15px;font-weight:800;cursor:pointer';
+  const cd = mk('div', '', ''); cd.style.cssText = 'text-align:center;color:#8a96ab;font-size:12px;margin-top:10px';
+  let left = 15, timer = null;
+  const close = () => { clearInterval(timer); o.remove(); };
+  const tick = () => { if (left <= 0) return close(); cd.textContent = left + ' 秒後自動關閉'; left--; };
+  b.onclick = close;
+  box.append(tag, h, t, b, cd); o.appendChild(box); document.body.appendChild(o);
+  tick(); timer = setInterval(tick, 1000);
+}
+$('btnAnn').addEventListener('click', async () => {
+  const text = $('annText').value.replace(/\r\n?/g, '\n').trim(), mode = $('annMode').value, delay = annDelayVal();
+  if (text === annCur.text.trim() && mode === annCur.mode && delay === annCur.delay) return toast('沒有變更');
+  if (mode !== 'off' && !text) return toast('請先輸入公告內容', true);
+  if (mode === 'all' && !confirm('確定發送這則公告給所有會員？（開啟看盤頁後 ' + delay + ' 秒顯示）\n\n' + text)) return;
+  try {
+    await api('POST', { action:'set_setting', key:'announce', value:{ mode, text, delay } });
+    pingDashboards();
+    toast(mode === 'all' ? '公告已發送（約 10 秒內生效）' : mode === 'admin' ? '測試公告已發送，到看盤頁確認（只有管理員看得到）' : '已停止顯示公告');
+    $('annText').dataset.loaded = $('annText').value; $('annMode').dataset.loaded = mode;
+    await load();
+  } catch (err) { toast('設定失敗：' + err.message, true); }
+});
+// ===== 跑馬燈 =====
+let mqCur = { mode:'off', text:'' }, mqAnim = null;
+const MQ_MODE = { off:'關閉', admin:'只給管理員（測試）', all:'所有會員' };
+function mqPreview() {                                   // 後台預覽：和看盤頁相同速度捲動
+  const track = $('mqPrevTrack'), view = track.parentElement;
+  track.textContent = $('mqText').value.trim() || '（輸入內容後在這裡預覽）';
+  if (mqAnim) mqAnim.cancel();
+  const vw = view.clientWidth, tw = track.scrollWidth;
+  if (!vw || !track.animate) return;
+  mqAnim = track.animate([{ transform:'translateX(' + vw + 'px)' }, { transform:'translateX(' + (-tw) + 'px)' }],
+    { duration: Math.max(6, (vw + tw) / 70) * 1000, iterations: Infinity });
+}
+function syncMq(d) {
+  const inp = $('mqText'), m = d.marquee || { mode:'off', text:'' };
+  const dirty = (inp.dataset.loaded != null && inp.value !== inp.dataset.loaded) || ($('mqMode').dataset.loaded != null && $('mqMode').value !== $('mqMode').dataset.loaded);
+  mqCur = { mode: m.mode || 'off', text: m.text || '' };
+  if (!dirty) { inp.value = mqCur.text; inp.dataset.loaded = mqCur.text; $('mqMode').value = mqCur.mode; $('mqMode').dataset.loaded = mqCur.mode; mqPreview(); }
+  $('mqStatus').textContent = MQ_MODE[mqCur.mode];
+  $('mqStatus').classList.toggle('on', mqCur.mode !== 'off');
+}
+document.querySelectorAll('#tabs button[data-t="set"]').forEach(b => b.addEventListener('click', () => setTimeout(mqPreview, 50)));
+window.addEventListener('resize', () => { clearTimeout(mqPreview.t); mqPreview.t = setTimeout(mqPreview, 200); });
+$('mqText').addEventListener('input', () => { clearTimeout(mqPreview.t); mqPreview.t = setTimeout(mqPreview, 300); });
+$('btnMq').addEventListener('click', async () => {
+  const text = $('mqText').value.trim(), mode = $('mqMode').value;
+  if (text === mqCur.text && mode === mqCur.mode) return toast('沒有變更');
+  if (mode !== 'off' && !text) return toast('請先輸入跑馬燈內容', true);
+  if (mode === 'all' && !confirm('確定在所有會員的看盤頁顯示這則跑馬燈？\n\n' + text)) return;
+  try {
+    await api('POST', { action:'set_setting', key:'marquee', value:{ mode, text } });
+    pingDashboards();
+    toast(mode === 'all' ? '跑馬燈已開啟（約 1 分鐘內出現）' : mode === 'admin' ? '測試跑馬燈已開啟，到看盤頁確認（只有管理員看得到）' : '跑馬燈已關閉');
+    $('mqText').dataset.loaded = $('mqText').value; $('mqMode').dataset.loaded = mode;
+    await load();
+  } catch (err) { toast('設定失敗：' + err.message, true); }
+});
+// ===== 關機維護 =====
+let mtCur = { on:false, text:'' };
+function syncMt(d) {
+  const m = d.maintenance || { on:false, text:'' }, ta = $('mtText');
+  mtCur = { on: !!m.on, text: m.text || '' };
+  ta.placeholder = '維護說明（留空顯示預設）：' + (m.defaultText || '').replace(/\n/g, ' ');
+  const dirty = ta.dataset.loaded != null && ta.value !== ta.dataset.loaded;
+  if (!dirty) { ta.value = mtCur.text; ta.dataset.loaded = mtCur.text; }
+  const schAct = !mtCur.on && m.schedNow && m.schedNow.active, act = mtCur.on || schAct;
+  $('mtState').textContent = mtCur.on ? '維護中（手動）' : schAct ? '排程維護中' : '運作中';
+  $('mtState').classList.toggle('on', act);
+  $('mtBox').classList.toggle('on', act);
+  syncSch(m);
+  $('btnMt').textContent = mtCur.on ? '結束維護' : '開始維護';
+  $('btnMt').className = mtCur.on ? 'btn' : 'btn gold';
+}
+// ----- 排程維護 -----
+const WDAY = ['日','一','二','三','四','五','六'];
+const SCH_DEFAULT = [{ sd:6, st:'00:00', ed:1, et:'08:00' }];   // 週六 00:00 開始維護 → 下週一 08:00 開機運作
+function fmtTW(iso) {
+  const d = new Date(Date.parse(iso) + 8 * 3600e3), p = n => String(n).padStart(2, '0');
+  return p(d.getUTCMonth() + 1) + '/' + p(d.getUTCDate()) + '（' + WDAY[d.getUTCDay()] + '）' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+}
+function normHM(v) {                                           // "700" / "0700" / "7:00" → "07:00"；不合法回傳 ''
+  const t = String(v || '').trim().replace('：', ':');
+  const m = /^(\d{1,2}):?(\d{2})$/.exec(t);
+  if (!m || +m[1] > 23 || +m[2] > 59) return '';
+  return String(+m[1]).padStart(2, '0') + ':' + m[2];
+}
+function schRow(r) {
+  const row = mk('div'); row.className = 'schrow';
+  const day = v => { const sel = mk('select'); WDAY.forEach((w, i) => sel.appendChild(new Option('週' + w, i))); sel.value = v; return sel; };
+  const tm = v => {                                              // 24 小時制 HH:MM（可輸入 0700、7:00 自動整理）
+    const i = mk('input'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 5; i.placeholder = '00:00'; i.value = v;
+    i.addEventListener('blur', () => { const n = normHM(i.value); if (n) i.value = n; i.style.borderColor = n ? '' : '#e5484d'; });
+    return i;
+  };
+  const sd = day(r.sd), st = tm(r.st), ed = day(r.ed), et = tm(r.et);
+  [sd, ed].forEach(x => { x.className = 'sinput'; });
+  [st, et].forEach(x => { x.className = 'sinput'; x.style.cssText = 'text-align:center;font-variant-numeric:tabular-nums'; });
+  const del = mk('button', 'btn del', '刪除'); del.type = 'button'; del.onclick = () => row.remove();
+  // 每個時段可以單獨啟用 / 停用（停用的保留設定但不生效）
+  const on = mk('input'); on.type = 'checkbox'; on.className = 'son'; on.checked = r.on !== false; on.setAttribute('aria-label', '啟用這個時段');
+  const syncOn = () => row.classList.toggle('off', !on.checked);
+  on.addEventListener('change', syncOn);
+  row.append(on, mk('span', 'lb', '維護'), sd, st, del, mk('span', 'lb', '開機'), ed, et);
+  syncOn();
+  row.read = () => ({ sd: +sd.value, st: normHM(st.value), ed: +ed.value, et: normHM(et.value), on: on.checked });
+  $('schList').appendChild(row);
+}
+let schLoaded = '';
+function syncSch(m) {
+  const sc = m.sched || { on:false, ranges:[] }, now = m.schedNow || {};
+  const sig = JSON.stringify(sc);
+  if (sig !== schLoaded) {                                       // 設定有變才重畫，避免蓋掉正在編輯的內容
+    schLoaded = sig;
+    $('schOn').checked = !!sc.on;
+    $('schList').innerHTML = '';
+    (sc.ranges && sc.ranges.length ? sc.ranges : SCH_DEFAULT).forEach(schRow);
+  }
+  schInfo = { on: !!sc.on, active: !!now.active, until: now.until ? Date.parse(now.until) : 0, next: now.next ? Date.parse(now.next) : 0, manual: mtCur.on };
+  schTick();
+}
+// 每秒更新倒數：距離開機 / 距離下次維護；時間到自動重新讀取狀態
+let schInfo = null, schReloading = false;
+function fmtLeft(ms) {                           // 倒數：1 天 8 時 05 分 03 秒／19 時 23 分 45 秒／12 分 05 秒
+  if (!(ms > 0)) return '0 秒';
+  const t = Math.floor(ms / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
+  const p = n => String(n).padStart(2, '0');
+  return d ? d + ' 天 ' + h + ' 時 ' + p(m) + ' 分 ' + p(x) + ' 秒'
+    : h ? h + ' 時 ' + p(m) + ' 分 ' + p(x) + ' 秒'
+    : m ? m + ' 分 ' + p(x) + ' 秒' : x + ' 秒';
+}
+function schTick() {
+  const st = schInfo; if (!st) return;
+  if (!st.on) { $('schState').textContent = '【未啟用】範例：週六 00:00 維護 → 週一 08:00 開機'; return; }
+  const target = st.active ? st.until : st.next, left = target - Date.now();
+  $('schState').textContent = st.active
+    ? '【維護中】' + fmtTW(new Date(st.until).toISOString()) + ' 自動開機・剩 ' + fmtLeft(left)
+    : '【運作中】下次維護 ' + (st.next ? fmtTW(new Date(st.next).toISOString()) + '・倒數 ' + fmtLeft(left) : '—');
+  if (!st.manual) $('mtState').textContent = st.active ? '排程維護中・' + fmtLeft(left) : (st.next && left <= 86400000 ? '運作中・' + fmtLeft(left) + ' 後維護' : '運作中');
+  if (target && left <= 0 && !schReloading) { schReloading = true; setTimeout(() => load().finally(() => { schReloading = false; }), 3000); }
+}
+setInterval(schTick, 1000);
+$('schAdd').addEventListener('click', () => schRow({ sd:6, st:'00:00', ed:1, et:'08:00' }));
+$('btnSch').addEventListener('click', async () => {
+  const rows = [...document.querySelectorAll('#schList .schrow')], ranges = rows.map(r => r.read()), on = $('schOn').checked;
+  if (ranges.some(r => !r.st || !r.et)) return toast('時間格式請用 24 小時制，例如 00:00、08:00', true);
+  if (on && !ranges.some(r => r.on)) return toast('請至少勾選一個要啟用的時段', true);
+  const off = ranges.filter(r => !r.on).length;
+  const desc = ranges.filter(r => r.on).map(r => '週' + WDAY[r.sd] + ' ' + r.st + ' 開始維護 → 週' + WDAY[r.ed] + ' ' + r.et + ' 開機').join('\n');
+  if (on && !confirm('確定啟用排程自動維護？（台灣時間，每週循環）\n\n' + desc + (off ? '\n（另有 ' + off + ' 個時段未啟用）' : '') + '\n\n時段內會員會看到維護畫面，時間到自動恢復。')) return;
+  try {
+    await api('POST', { action:'set_setting', key:'maintenance', value:{ sched:{ on, ranges } } });
+    pingDashboards();
+    toast(on ? '排程已啟用' : '排程已儲存（未啟用）');
+    schLoaded = '';
+    await load();
+  } catch (err) { toast('設定失敗：' + err.message, true); }
+});
+$('btnMt').addEventListener('click', async () => {
+  const on = !mtCur.on, text = $('mtText').value.replace(/\r\n?/g, '\n').trim();
+  if (!confirm(on ? '確定開始關機維護？\n\n所有會員會看到維護畫面、無法看盤（管理員不受影響）。' : '確定結束維護？\n\n會員會恢復正常使用。')) return;
+  try {
+    await api('POST', { action:'set_setting', key:'maintenance', value:{ on, text } });   // 只改手動開關與說明，排程保留
+    pingDashboards();
+    toast(on ? '已開始維護（約 10～30 秒內生效）' : '已結束維護，會員頁面會自動恢復');
+    $('mtText').dataset.loaded = $('mtText').value;
+    await load();
+  } catch (err) { toast('設定失敗：' + err.message, true); }
+});
+async function load() {
+  render(await api('GET'));
+  $('updated').textContent = '・更新於 ' + new Date().toLocaleTimeString('zh-TW', { timeZone:'Asia/Taipei', hour12:false });
+}
+setInterval(() => {
+  if (document.hidden || document.getElementById('adjMask')) return;
+  if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;   // 正在輸入時不打斷
+  load().catch(() => {});
+}, 60000);
+$('btnRefresh').addEventListener('click', async () => {
+  const b = $('btnRefresh'); b.disabled = true;
+  try { await load(); toast('已更新為最新資料'); } catch (e) { toast('更新失敗：' + e.message, true); }
+  b.disabled = false;
+});
+
+$('btnLogout').addEventListener('click', async () => {
+  if (!confirm('確定登出？')) return;
+  try {
+    if (sb) {
+      const { data } = await sb.auth.getSession();
+      const t = data.session && data.session.access_token;
+      const dev = (() => { try { return localStorage.getItem('deviceId') || ''; } catch (e) { return ''; } })();
+      if (t) await fetch('/api/device', { method:'DELETE', headers:{ Authorization:'Bearer ' + t, 'X-Device-Id':dev } }).catch(() => {});
+      await sb.auth.signOut({ scope:'local' });
+    }
+  } catch (e) {}
+  location.href = '/';
+});
+
+(async function boot() {
+  codePanels.push(initCodePanel($('sCodes')), initCodePanel($('dCodes')));
+  initFold();
+  applyPrefs();
+  $('dDate').value = addDaysStr(todayTW(), 30); dUpdatePrev();
+  bSetMode('email'); bSyncDays();
+  try {
+    const cfg = await (await fetch('/api/config')).json();
+    sb = supabase.createClient(cfg.url, cfg.key);
+    const { data } = await sb.auth.getSession();
+    if (!data.session) throw new Error('login');
+    myEmail = (data.session.user.email || '').toLowerCase();
+    $('who').textContent = data.session.user.email || '';
+    await load();
+    $('main').hidden = false;
+  } catch (e) { $('denied').hidden = false; }
+})();
+
+</script>
+</body>
+</html>
