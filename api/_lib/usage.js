@@ -2,7 +2,7 @@
 //   由 api/site.js?usage=1 呼叫（不另外佔用 Serverless Function 名額；Hobby 方案上限 12 個）
 //   需要在這個 Vercel 專案設定環境變數：
 //     VERCEL_TOKEN    （必填）Vercel → Account Settings → Tokens 建立的 Token
-//     VERCEL_TEAM_ID  （選填）Team ID（team_ 開頭）；個人帳號通常不用填
+//     VERCEL_TEAM_ID  （選填）Team ID（team_ 開頭）；沒填會用 Token 自動找
 //   後台會從「各個網站」呼叫這支 API，所以允許 SITE_URLS 裡的網站跨站讀取
 //   結果快取 10 分鐘，避免頻繁呼叫 Vercel
 import { requireUser, isAdmin } from './auth.js';
@@ -42,6 +42,22 @@ function toBase(qty, unit, want) {
   return q;
 }
 
+// ===== Team ID：免費帳號的用量也記在「團隊」底下（例如 txftrader），沒帶 teamId 會查無資料 =====
+// 優先用環境變數 VERCEL_TEAM_ID；沒有就用 Token 自動查（帳號的預設團隊 → 團隊清單第一個）
+let teamCache = null;
+async function findTeamIds(token) {
+  if (process.env.VERCEL_TEAM_ID) return [process.env.VERCEL_TEAM_ID];
+  if (teamCache) return teamCache;
+  const ids = [];
+  const get = async u => { try { const r = await fetch(u, { headers: { Authorization: 'Bearer ' + token } }); return r.ok ? r.json() : null; } catch (e) { return null; } };
+  const me = await get('https://api.vercel.com/v2/user');
+  const dt = me && me.user && me.user.defaultTeamId; if (dt) ids.push(dt);
+  const tl = await get('https://api.vercel.com/v2/teams?limit=10');
+  ((tl && tl.teams) || []).forEach(t => { if (t && t.id && !ids.includes(t.id)) ids.push(t.id); });
+  teamCache = ids;
+  return ids;
+}
+
 // ===== 免費方案：/v2/usage?type=requests =====
 // 回傳格式官方沒有公開文件，這裡把所有數字欄位加總，再依欄位名稱對應到 6 個主要項目；
 // 對不上的欄位原樣列在 raw，後台「全部項目」看得到，方便日後調整對應
@@ -53,17 +69,26 @@ const V2_MAP = [
   { name: 'Fluid Provisioned Memory', re: /provisioned|memory|gb.?h/i,             conv: (k, v) => /mb/i.test(k) ? v / 1000 : /(_s|seconds?)$/i.test(k) ? v / 3600 : v },
   { name: 'Fast Data Transfer',       re: /(fast.?data|bandwidth|data.?transfer)(?!.*origin)/i, conv: (k, v) => v },
 ];
-async function usageV2(token, from, to) {
-  const q = new URLSearchParams({ type: 'requests', from: from.toISOString(), to: to.toISOString() });
-  if (process.env.VERCEL_TEAM_ID) q.set('teamId', process.env.VERCEL_TEAM_ID);
-  let j;
-  try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-    const r = await fetch('https://api.vercel.com/v2/usage?' + q, { headers: { Authorization: 'Bearer ' + token }, signal: ctl.signal }).finally(() => clearTimeout(t));
-    const txt = await r.text();
-    if (!r.ok) { console.warn('usage v2', r.status, txt.slice(0, 300)); return { ok: false, detail: 'v2 ' + r.status + ' ' + txt.slice(0, 150) }; }
-    j = JSON.parse(txt);
-  } catch (e) { return { ok: false, detail: 'v2 ' + String(e && e.message || e) }; }
+async function usageV2(token, from, to, teamIds) {
+  // 依序嘗試：各個 Team ID ×（ISO 日期 / 毫秒時間戳），第一個成功的就用
+  const tries = [];
+  (teamIds.length ? teamIds : [null]).forEach(tid => {
+    [[from.toISOString(), to.toISOString()], [String(from.getTime()), String(to.getTime())]].forEach(([f, t]) => tries.push({ tid, f, t }));
+  });
+  let j = null, lastErr = '';
+  for (const x of tries.slice(0, 6)) {
+    const q = new URLSearchParams({ type: 'requests', from: x.f, to: x.t });
+    if (x.tid) q.set('teamId', x.tid);
+    try {
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+      const r = await fetch('https://api.vercel.com/v2/usage?' + q, { headers: { Authorization: 'Bearer ' + token }, signal: ctl.signal }).finally(() => clearTimeout(tm));
+      const txt = await r.text();
+      if (r.ok) { j = JSON.parse(txt); break; }
+      lastErr = 'v2 ' + r.status + ' ' + txt.slice(0, 120) + (x.tid ? '（team ' + x.tid.slice(0, 12) + '…）' : '（未帶 Team ID）');
+      if (r.status === 401 || r.status === 403) break;
+    } catch (e) { lastErr = 'v2 ' + String(e && e.message || e); }
+  }
+  if (!j) { console.warn('usage v2 failed', lastErr); return { ok: false, detail: lastErr }; }
   // 找出資料陣列（每天一筆），把數字欄位加總
   const arr = Array.isArray(j) ? j : Array.isArray(j.data) ? j.data : Array.isArray(j.usage) ? j.usage : [j];
   const raw = {};
@@ -116,8 +141,9 @@ export async function handleUsage(req, res) {
   if (!force && cache.data && Date.now() - cache.at < CACHE_MS) return res.status(200).json(Object.assign({}, cache.data, { site, cached: true }));
 
   const to = new Date(), from = new Date(to.getTime() - 30 * 86400e3);
+  const teamIds = await findTeamIds(token);
   const q = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
-  if (process.env.VERCEL_TEAM_ID) q.set('teamId', process.env.VERCEL_TEAM_ID);
+  if (teamIds[0]) q.set('teamId', teamIds[0]);
 
   // 1) 官方帳單 API（付費方案有資料；免費 Hobby 通常回 404）
   let text = '', billingErr = null;
@@ -132,7 +158,7 @@ export async function handleUsage(req, res) {
   if (billingErr === 401 || billingErr === 403) return res.status(200).json({ site, ok: false, error: 'vercel_' + billingErr });
   if (billingErr) {
     // 2) 免費方案：改讀 /v2/usage（和 Vercel 後台 Usage 頁同一份資料）
-    const v2 = await usageV2(token, from, to);
+    const v2 = await usageV2(token, from, to, teamIds);
     if (v2.ok) { cache = { at: Date.now(), data: v2 }; return res.status(200).json(Object.assign({}, v2, { site })); }
     return res.status(200).json({ site, ok: false, error: 'vercel_404', detail: v2.detail || '' });
   }
