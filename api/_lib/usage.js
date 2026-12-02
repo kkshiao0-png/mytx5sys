@@ -155,12 +155,13 @@ export async function handleUsage(req, res) {
     text = await r.text();
     if (!r.ok) billingErr = r.status;
   } catch (e) { billingErr = 'fetch'; }
-  if (billingErr === 401 || billingErr === 403) return res.status(200).json({ site, ok: false, error: 'vercel_' + billingErr });
-  if (billingErr) {
+  if (billingErr === 401) return res.status(200).json({ site, ok: false, error: 'vercel_401' });   // Token 無效
+  if (billingErr) {                                                    // 403 / 404：帳單 API 不能用，改試 /v2/usage
     // 2) 免費方案：改讀 /v2/usage（和 Vercel 後台 Usage 頁同一份資料）
     const v2 = await usageV2(token, from, to, teamIds);
     if (v2.ok) { cache = { at: Date.now(), data: v2 }; return res.status(200).json(Object.assign({}, v2, { site })); }
-    return res.status(200).json({ site, ok: false, error: 'vercel_404', detail: v2.detail || '' });
+    const deny = billingErr === 403 || / 403 /.test(v2.detail || '');
+    return res.status(200).json({ site, ok: false, error: deny ? 'vercel_403' : 'vercel_404', detail: (v2.detail || '') + (teamIds[0] ? '' : '（找不到 Team ID）') });
   }
 
   // JSONL：一行一筆（每天、每項服務），加總近 30 天
