@@ -144,21 +144,6 @@ body .inner {padding:10px 12px 12px; gap:8px;}
   .chip.online::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--ok); margin-right:5px; vertical-align:1px; }
   #onlineSum { cursor:pointer; }
   #onlineSum:hover b { text-decoration:underline; }
-  /* 各網站用量 */
-  .ulist { display:flex; flex-direction:column; gap:8px; }
-  .urow { border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px; font-size:13px; }
-  .urow .uh { display:flex; align-items:center; gap:6px; min-width:0; }
-  .urow .un { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .urow .ut { font-size:11px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
-  .urow .ut.on { border-color:#d9b05a; background:#3a2a0c; color:#f5d58a; }
-  .urow .ur { margin-left:auto; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .ubar { height:6px; border-radius:99px; background:var(--bg); overflow:hidden; }
-  .ubar i { display:block; height:100%; border-radius:99px; background:var(--ok); }
-  .ubar i.warn { background:#d9b05a; } .ubar i.bad { background:#e5484d; }
-  .urow details { color:var(--muted); font-size:12px; }
-  .urow details summary { cursor:pointer; }
-  .ugrid { display:grid; grid-template-columns:1fr auto; gap:3px 10px; margin-top:6px; font-variant-numeric:tabular-nums; }
-  .ugrid span:nth-child(even) { text-align:right; color:var(--text); }
   .sgrid, body .inner.sgrid { display:grid; grid-template-columns:1fr; gap:12px; }
   @media (min-width: 900px) { .sgrid, body .inner.sgrid { grid-template-columns:1fr 1fr; } .sgrid .wide { grid-column:1 / -1; } }
   .scard { border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; min-width:0; }
@@ -635,10 +620,6 @@ body .inner {padding:10px 12px 12px; gap:8px;}
           <div class="sline">
             <select id="siteSel" class="sinput" aria-label="網站導向"><option value="">不導向（每個網站都能用）</option></select>
             <button id="btnSite" class="btn gold" type="button">儲存</button>
-          </div>
-          <div class="ssub">
-            <div class="sact"><span style="font-weight:700;font-size:14px">📊 各網站用量（近 30 天）</span><span class="grow"></span><button id="btnUsage" class="btn" type="button">讀取用量</button></div>
-            <div id="usageList" class="ulist"></div>
           </div>
           <p class="note" id="siteNote">其他網站自動轉到這裡（需重新登入）。後台不受影響；管理員加 <b>?stay=1</b> 可留原站。</p>
         </section>
@@ -2396,7 +2377,6 @@ const siteName = u => u.replace(/^https?:\/\//, '');
 function syncSite(d) {
   const sel = $('siteSel'), sites = d.sites || [];
   siteCur = d.redirectTo || '';
-  usageSites = sites.slice();
   sel.innerHTML = '';
   sel.appendChild(new Option('不導向（每個網站都能用）', ''));
   sites.forEach(u => sel.appendChild(new Option('全部導向 ' + siteName(u) + (u === location.origin ? '（目前這個網站）' : ''), u)));
@@ -2405,61 +2385,6 @@ function syncSite(d) {
   $('siteStatus').classList.toggle('on', !!siteCur);
 
 }
-// ===== 各網站用量：向每個網站的 /api/site?usage=1 讀取該 Vercel 帳號近 30 天用量 =====
-const U_NAME = { 'Fluid Active CPU':'Fluid Active CPU', 'Function Invocations':'Function Invocations', 'Fast Origin Transfer':'Fast Origin Transfer',
-  'Edge Requests':'Edge Requests', 'Fluid Provisioned Memory':'Fluid Provisioned Memory', 'Fast Data Transfer':'Fast Data Transfer' };
-function uFmt(v, unit) {
-  if (unit === 's') { const h = Math.floor(v / 3600), m = Math.floor(v % 3600 / 60); return h ? h + 'h ' + m + 'm' : m ? m + 'm ' + Math.floor(v % 60) + 's' : Math.floor(v) + 's'; }
-  if (unit === 'B') return v >= 1e9 ? (v / 1e9).toFixed(2) + ' GB' : (v / 1e6).toFixed(1) + ' MB';
-  if (unit === 'GBh') return v.toFixed(1) + ' GB-Hrs';
-  return v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(Math.round(v));
-}
-const U_ERR = { no_token:'未設定 VERCEL_TOKEN', vercel_401:'Token 無效', vercel_403:'Token 權限不足', vercel_404:'此帳號查無用量資料', fetch_failed:'連線失敗', denied:'沒有權限', offline:'網站無法連線' };
-function usageRow(site, d) {
-  const row = mk('div', 'urow'), h = mk('div', 'uh');
-  h.appendChild(mk('span', 'un', siteName(site).replace('.vercel.app', '')));
-  if (site === location.origin) h.appendChild(mk('span', 'ut', '目前'));
-  if (site === siteCur) h.appendChild(mk('span', 'ut on', '導向中'));
-  if (!d) { h.appendChild(mk('span', 'ur', '讀取中…')); row.appendChild(h); return row; }
-  if (!d.ok) {
-    const e = mk('span', 'ur', U_ERR[d.error] || d.error || '讀取失敗'); e.style.color = 'var(--muted)'; e.style.fontWeight = '400'; h.appendChild(e); row.appendChild(h);
-    if (d.detail) { const x = mk('div', '', d.detail); x.style.cssText = 'font-size:11px;color:var(--muted);word-break:break-all'; row.appendChild(x); }   // Vercel 回傳的原始訊息，方便除錯
-    return row;
-  }
-  const t = d.top, pct = t ? t.pct : 0, left = Math.max(0, 1 - pct);
-  const r = mk('span', 'ur', t ? '剩 ' + Math.round(left * 100) + '%' : '已連線・欄位待對應');
-  r.style.color = pct >= .9 ? '#e5484d' : pct >= .7 ? '#f5d58a' : 'var(--ok)';
-  h.appendChild(r); row.appendChild(h);
-  const bar = mk('div', 'ubar'), i = mk('i', pct >= .9 ? 'bad' : pct >= .7 ? 'warn' : '');
-  i.style.width = Math.min(100, pct * 100).toFixed(1) + '%'; bar.appendChild(i); row.appendChild(bar);
-  if (t) row.appendChild(mk('div', '', '最吃緊：' + (U_NAME[t.name] || t.name) + ' ' + uFmt(t.used, t.unit) + ' / ' + uFmt(t.limit, t.unit)));
-  const det = mk('details'), sum = mk('summary', '', '全部項目' + (d.cached ? '（10 分鐘內快取）' : ''));
-  const g = mk('div', 'ugrid');
-  d.items.forEach(it => { g.appendChild(mk('span', '', U_NAME[it.name] || it.name)); g.appendChild(mk('span', '', uFmt(it.used, it.unit) + ' / ' + uFmt(it.limit, it.unit) + '（' + Math.round(it.pct * 100) + '%）')); });
-  // 免費方案的原始欄位（尚未對應到主要項目的），截圖給工程師即可調整對應
-  const rk = Object.keys(d.raw || {});
-  if (rk.length) { const t2 = mk('span', '', '— 其他欄位（原始值）—'); t2.style.gridColumn = '1 / -1'; t2.style.marginTop = '6px'; g.appendChild(t2);
-    rk.forEach(k => { g.appendChild(mk('span', '', k)); g.appendChild(mk('span', '', String(Math.round(d.raw[k] * 100) / 100))); }); }
-  det.append(sum, g); row.appendChild(det);
-  if (!t) det.open = true;
-  return row;
-}
-let usageSites = [];
-async function loadUsage(force) {
-  const box = $('usageList'), sites = usageSites.length ? usageSites : [location.origin];
-  box.innerHTML = ''; const rows = {};
-  sites.forEach(u => { rows[u] = usageRow(u, null); box.appendChild(rows[u]); });
-  const { data } = await sb.auth.getSession(); const tok = data.session && data.session.access_token;
-  await Promise.all(sites.map(async u => {
-    let d;
-    try {
-      const r = await fetch(u + '/api/site?usage=1' + (force ? '&force=1' : ''), { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
-      d = r.status === 401 || r.status === 403 ? { ok:false, error:'denied' } : await r.json();
-    } catch (e) { d = { ok:false, error:'offline' }; }
-    const n = usageRow(u, d); box.replaceChild(n, rows[u]); rows[u] = n;
-  }));
-}
-$('btnUsage').addEventListener('click', () => loadUsage(true));
 $('btnSite').addEventListener('click', async () => {
   const v = $('siteSel').value;
   if (v === siteCur) return toast('沒有變更');
