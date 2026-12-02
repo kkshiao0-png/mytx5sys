@@ -2405,7 +2405,7 @@ function syncSite(d) {
   $('siteStatus').classList.toggle('on', !!siteCur);
 
 }
-// ===== 各網站用量：向每個網站的 /api/usage 讀取該 Vercel 帳號近 30 天用量 =====
+// ===== 各網站用量：向每個網站的 /api/site?usage=1 讀取該 Vercel 帳號近 30 天用量 =====
 const U_NAME = { 'Fluid Active CPU':'Fluid Active CPU', 'Function Invocations':'Function Invocations', 'Fast Origin Transfer':'Fast Origin Transfer',
   'Edge Requests':'Edge Requests', 'Fluid Provisioned Memory':'Fluid Provisioned Memory', 'Fast Data Transfer':'Fast Data Transfer' };
 function uFmt(v, unit) {
@@ -2444,7 +2444,7 @@ async function loadUsage(force) {
   await Promise.all(sites.map(async u => {
     let d;
     try {
-      const r = await fetch(u + '/api/usage' + (force ? '?force=1' : ''), { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+      const r = await fetch(u + '/api/site?usage=1' + (force ? '&force=1' : ''), { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
       d = r.status === 401 || r.status === 403 ? { ok:false, error:'denied' } : await r.json();
     } catch (e) { d = { ok:false, error:'offline' }; }
     const n = usageRow(u, d); box.replaceChild(n, rows[u]); rows[u] = n;
