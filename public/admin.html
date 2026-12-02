@@ -2421,9 +2421,13 @@ function usageRow(site, d) {
   if (site === location.origin) h.appendChild(mk('span', 'ut', '目前'));
   if (site === siteCur) h.appendChild(mk('span', 'ut on', '導向中'));
   if (!d) { h.appendChild(mk('span', 'ur', '讀取中…')); row.appendChild(h); return row; }
-  if (!d.ok) { const e = mk('span', 'ur', U_ERR[d.error] || d.error || '讀取失敗'); e.style.color = 'var(--muted)'; e.style.fontWeight = '400'; h.appendChild(e); row.appendChild(h); return row; }
+  if (!d.ok) {
+    const e = mk('span', 'ur', U_ERR[d.error] || d.error || '讀取失敗'); e.style.color = 'var(--muted)'; e.style.fontWeight = '400'; h.appendChild(e); row.appendChild(h);
+    if (d.detail) { const x = mk('div', '', d.detail); x.style.cssText = 'font-size:11px;color:var(--muted);word-break:break-all'; row.appendChild(x); }   // Vercel 回傳的原始訊息，方便除錯
+    return row;
+  }
   const t = d.top, pct = t ? t.pct : 0, left = Math.max(0, 1 - pct);
-  const r = mk('span', 'ur', '剩 ' + Math.round(left * 100) + '%');
+  const r = mk('span', 'ur', t ? '剩 ' + Math.round(left * 100) + '%' : '已連線・欄位待對應');
   r.style.color = pct >= .9 ? '#e5484d' : pct >= .7 ? '#f5d58a' : 'var(--ok)';
   h.appendChild(r); row.appendChild(h);
   const bar = mk('div', 'ubar'), i = mk('i', pct >= .9 ? 'bad' : pct >= .7 ? 'warn' : '');
@@ -2432,7 +2436,12 @@ function usageRow(site, d) {
   const det = mk('details'), sum = mk('summary', '', '全部項目' + (d.cached ? '（10 分鐘內快取）' : ''));
   const g = mk('div', 'ugrid');
   d.items.forEach(it => { g.appendChild(mk('span', '', U_NAME[it.name] || it.name)); g.appendChild(mk('span', '', uFmt(it.used, it.unit) + ' / ' + uFmt(it.limit, it.unit) + '（' + Math.round(it.pct * 100) + '%）')); });
+  // 免費方案的原始欄位（尚未對應到主要項目的），截圖給工程師即可調整對應
+  const rk = Object.keys(d.raw || {});
+  if (rk.length) { const t2 = mk('span', '', '— 其他欄位（原始值）—'); t2.style.gridColumn = '1 / -1'; t2.style.marginTop = '6px'; g.appendChild(t2);
+    rk.forEach(k => { g.appendChild(mk('span', '', k)); g.appendChild(mk('span', '', String(Math.round(d.raw[k] * 100) / 100))); }); }
   det.append(sum, g); row.appendChild(det);
+  if (!t) det.open = true;
   return row;
 }
 let usageSites = [];
