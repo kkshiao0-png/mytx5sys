@@ -314,7 +314,7 @@ export async function requireSubscription(req, res, opts = {}) {
     if (mv) { res.status(401).json({ error: 'moved', to: mv.to, notice: mv.notice }); return null; }
     // 關機維護中：一般會員不能看盤、不能抓報價（不消耗用量）；管理員不受影響
     const mt = await siteMaint(admin);
-    if (mt) { res.status(503).json({ error: 'maintenance', text: mt.text }); return null; }
+    if (mt) { res.status(503).json({ error: 'maintenance', text: mt.text, until: mt.until || null }); return null; }
   }
   if (!(await getAccess(user)).active) {
     res.status(402).json({ error: 'subscribe' });
