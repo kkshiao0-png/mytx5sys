@@ -1,16 +1,16 @@
-主1 \[wildvlogtw@gmail.com]
+主1 [wildvlogtw@gmail.com]
 https://mytx1sys.vercel.app/
 
-備援1 \[qwertyli5928@gmail.com]
+備援1 [qwertyli5928@gmail.com]
 https://mytx2sys.vercel.app/
 
-備援2 \[teamkp86@gmail.com]
+備援2 [teamkp86@gmail.com]
 https://mytx3sys.vercel.app/
 
-備援3 \[kp86team@gmail.com]
+備援3 [kp86team@gmail.com]
 https://mytx4sys.vercel.app/
 
-備援4 \[kkshiao0@gmail.com]
+備援4 [kkshiao0@gmail.com]
 https://mytx5sys.vercel.app/
 
 備援5
@@ -22,9 +22,7 @@ https://mytx5sys.vercel.app/
 
 
 
-
 # mySys
-
 JavaScript混淆工具
 https://obfuscator.io/dashboard
 
@@ -33,7 +31,6 @@ https://console.cloud.google.com/welcome?project=mytx1sys
 
 管理訂閱會員
 https://supabase.com/
-
 
 
 重要聲明:
@@ -56,4 +53,3 @@ https://supabase.com/
 對付費會員，先到藍新後台終止（或暫停）他的定期定額委託。
 再回後台按「停用」或「刪除帳號」。
 試用、受邀、手動開通的帳號沒有扣款問題，可以直接處理。
-
