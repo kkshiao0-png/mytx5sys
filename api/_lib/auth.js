@@ -153,10 +153,14 @@ async function createInitialRow(user) {
 
   if (email && user.email_confirmed_at) {
     const { data: inv } = await admin
-      .from('invites').select('days').eq('email', email).is('used_at', null).maybeSingle();
+      .from('invites').select('*').eq('email', email).is('used_at', null).maybeSingle();
     if (inv) {
-      status = 'active'; end = addDays(now, inv.days).toISOString();
-      source = 'invite'; claimedInvite = true;
+      // 匯入的預先授權帶有固定到期日（expires_at）與原本的來源；一般預先授權則從現在起算天數
+      const exp = inv.expires_at ? new Date(inv.expires_at) : null;
+      status = 'active';
+      end = (exp && !isNaN(exp) ? exp : addDays(now, inv.days)).toISOString();
+      source = ['paid', 'code', 'manual', 'trial'].includes(inv.source) ? inv.source : 'invite';
+      claimedInvite = true;
     }
   }
   if (!claimedInvite && TRIAL_DAYS > 0) {

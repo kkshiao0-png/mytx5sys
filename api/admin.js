@@ -335,6 +335,119 @@ async function run(req, res) {
     return res.status(200).json({ ok: true });
   }
 
+  // ===== 帳號權限匯出（搬到另一個網站 / Supabase 專案用）=====
+  // 只匯出「有效」的會員：帳號、來源、到期日。已過期、已停用的不匯出
+  if (b.action === 'export_accounts') {
+    const nowMs = Date.now(), accounts = [], seen = new Set();
+    const skipped = { expired: 0, inactive: 0, no_email: 0 };
+    for (let from = 0; from < 50000; from += 1000) {
+      const { data, error } = await admin.from('subscriptions')
+        .select('email,status,source,current_period_end')
+        .order('user_id', { ascending: true }).range(from, from + 999);
+      if (error) return dbFail(res, 'export subscriptions', error);
+      for (const r of data || []) {
+        const email = String(r.email || '').trim().toLowerCase();
+        if (!email) { skipped.no_email++; continue; }
+        if (r.status !== 'active') { skipped.inactive++; continue; }
+        if (!r.current_period_end || new Date(r.current_period_end).getTime() <= nowMs) { skipped.expired++; continue; }
+        seen.add(email);
+        accounts.push({ email, source: r.source || 'manual', expires: new Date(r.current_period_end).toISOString() });
+      }
+      if (!data || data.length < 1000) break;
+    }
+    // 還沒登入過的預先授權也一起帶走
+    const inv = await admin.from('invites').select('*').is('used_at', null).limit(5000);
+    if (inv.error) return dbFail(res, 'export invites', inv.error);
+    for (const r of inv.data || []) {
+      const email = String(r.email || '').trim().toLowerCase();
+      if (!email || seen.has(email)) continue;
+      const item = { email, source: r.source || 'invite' };
+      if (r.expires_at) {
+        if (new Date(r.expires_at).getTime() <= nowMs) continue;
+        item.expires = new Date(r.expires_at).toISOString();
+      } else item.days = r.days;
+      accounts.push(item);
+    }
+    return res.status(200).json({ app: 'mysys-accounts', version: 1, exported_at: new Date().toISOString(), skipped, accounts });
+  }
+
+  // ===== 帳號權限匯入 =====
+  // 只會「延長」：已有同等或更長期限的帳號不動；已登入過 → 直接更新到期日；還沒登入過 → 建立預先授權（保留原到期日與來源）
+  // dry:true 只預覽、不寫入
+  if (b.action === 'import_accounts') {
+    const dry = b.dry === true;
+    const raw = Array.isArray(b.accounts) ? b.accounts : [];
+    if (!raw.length || raw.length > 300) return res.status(400).json({ error: 'accounts', detail: '一次 1～300 筆' });
+    const now = new Date(), nowMs = now.getTime(), results = [], todo = [], seen = new Set();
+    const SRC = ['paid', 'code', 'invite', 'manual', 'trial'];
+
+    for (const it of raw) {
+      const o = it || {};
+      const email = normEmail(o.email);
+      if (!EMAIL_RE.test(email)) { results.push({ email: email || '(空白)', status: 'bad', msg: 'Email 格式不正確' }); continue; }
+      if (seen.has(email)) { results.push({ email, status: 'skipped', msg: '名單內重複' }); continue; }
+      seen.add(email);
+      let end = null;
+      if (o.expires) {
+        const d = new Date(o.expires);
+        if (!isNaN(d) && d.getFullYear() >= 2000 && d.getFullYear() <= 2200) end = d;
+      } else if (Number.isInteger(+o.days) && +o.days >= 1 && +o.days <= 36500) end = addDays(now, +o.days);
+      if (!end) { results.push({ email, status: 'bad', msg: '到期日不正確' }); continue; }
+      if (end.getTime() <= nowMs) { results.push({ email, status: 'skipped', msg: '已過期' }); continue; }
+      todo.push({ email, end, source: SRC.includes(o.source) ? o.source : 'manual' });
+    }
+
+    // 查目前已有的資料
+    const subMap = new Map(), invMap = new Map();
+    for (const part of chunk(todo.map(t => t.email), 100)) {
+      const s = await admin.from('subscriptions').select('user_id,email,status,current_period_end').in('email', part);
+      if (s.error) return dbFail(res, 'import lookup subscriptions', s.error);
+      (s.data || []).forEach(r => subMap.set(String(r.email).toLowerCase(), r));
+      const i = await admin.from('invites').select('*').in('email', part);
+      if (i.error) return dbFail(res, 'import lookup invites', i.error);
+      (i.data || []).forEach(r => invMap.set(r.email, r));
+    }
+
+    const upserts = [];
+    for (const t of todo) {
+      const iso = t.end.toISOString(), endMs = t.end.getTime();
+      const sub = subMap.get(t.email);
+      if (sub) {
+        const cur = sub.current_period_end ? new Date(sub.current_period_end).getTime() : 0;
+        if (sub.status === 'active' && cur >= endMs) { results.push({ email: t.email, status: 'skipped', msg: '目前期限相同或更長，保留不動' }); continue; }
+        if (!dry) {
+          const { error } = await admin.from('subscriptions').update({
+            status: 'active', current_period_end: iso, source: t.source, updated_at: now.toISOString(),
+          }).eq('user_id', sub.user_id);
+          if (error) { results.push({ email: t.email, status: 'bad', msg: error.message }); continue; }
+        }
+        results.push({ email: t.email, status: 'updated' });
+        continue;
+      }
+      const inv = invMap.get(t.email);
+      if (inv && !inv.used_at) {
+        const ie = inv.expires_at ? new Date(inv.expires_at).getTime() : nowMs + (inv.days || 0) * 86400000;
+        if (ie >= endMs) { results.push({ email: t.email, status: 'skipped', msg: '已有相同或更長的預先授權' }); continue; }
+      }
+      upserts.push({
+        email: t.email, days: Math.max(1, Math.ceil((endMs - nowMs) / 86400000)),
+        expires_at: iso, source: t.source, note: '匯入', created_at: now.toISOString(), used_at: null,
+      });
+      results.push({ email: t.email, status: 'invited' });
+    }
+
+    if (upserts.length) {
+      // invites 需要 expires_at / source 兩個欄位（schema.sql 已補上）
+      const probe = await admin.from('invites').select('expires_at,source').limit(1);
+      if (probe.error) return res.status(400).json({ error: 'schema', detail: 'invites 資料表缺少 expires_at / source 欄位，請先在 Supabase SQL Editor 執行最新的 schema.sql' });
+      if (!dry) {
+        const { error } = await admin.from('invites').upsert(upserts, { onConflict: 'email' });
+        if (error) return dbFail(res, 'import invites', error);
+      }
+    }
+    return res.status(200).json({ ok: true, dry, results });
+  }
+
   // 批次開通：以信箱 / 帳號（每個帳號同樣天數）
   if (b.action === 'batch_grant') {
     const forever = b.forever === true;

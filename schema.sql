@@ -33,6 +33,10 @@ create table if not exists public.invites (
   used_at timestamptz
 );
 
+-- 匯入帳號權限用：固定到期日與原本的來源（沒有時照舊用 days 從首次登入起算）
+alter table public.invites add column if not exists expires_at timestamptz;
+alter table public.invites add column if not exists source text;
+
 -- 系統設定（show_countdown / device_mode / device_limit / auto_assign_code）
 create table if not exists public.settings (
   key text primary key,
