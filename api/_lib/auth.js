@@ -31,15 +31,50 @@ export function isAdmin(user) {
          list.includes(user.email.toLowerCase());
 }
 
+/* ===== token 驗證快取：同一個 token 60 秒內只問 Supabase 一次 ===== */
+const USER_TTL = 60 * 1000;
+const userCache = new Map();    // token -> { user, exp }
+const userInflight = new Map(); // token -> Promise（同時進來的相同 token 只查一次）
+
+function jwtExpMs(token) {
+  try {
+    const p = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+    return p.exp ? p.exp * 1000 : 0;
+  } catch (e) { return 0; }
+}
+
+export async function getUserCached(token) {
+  const now = Date.now();
+  const hit = userCache.get(token);
+  if (hit && hit.exp > now) return hit.user;
+  if (userInflight.has(token)) return userInflight.get(token);
+
+  const p = admin.auth.getUser(token)
+    .then(({ data, error }) => {
+      if (error || !data?.user) return null;
+      const jwtExp = jwtExpMs(token);
+      const exp = Math.min(Date.now() + USER_TTL, jwtExp || Infinity);
+      if (exp > Date.now()) {
+        if (userCache.size >= 2000) userCache.delete(userCache.keys().next().value);
+        userCache.set(token, { user: data.user, exp });
+      }
+      return data.user;
+    })
+    .catch(() => null)
+    .finally(() => userInflight.delete(token));
+  userInflight.set(token, p);
+  return p;
+}
+
 /** 驗證 JWT，回傳 user；失敗時已回應 401 並回傳 null */
 export async function requireUser(req, res) {
   noStore(res);
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token) { res.status(401).json({ error: 'login' }); return null; }
 
-  const { data, error } = await admin.auth.getUser(token);
-  if (error || !data?.user) { res.status(401).json({ error: 'login' }); return null; }
-  return data.user;
+  const user = await getUserCached(token);
+  if (!user) { res.status(401).json({ error: 'login' }); return null; }
+  return user;
 }
 
 async function readRow(userId) {
@@ -149,20 +184,35 @@ async function createInitialRow(user) {
  * - 管理員：永遠 active；沒有資料列時不建立（到期日顯示無期限）
  * - 其他人：沒有資料列就走「預先授權 / 自動試用」建立
  */
+const ACCESS_TTL = 60 * 1000;
+const accessCache = new Map();   // userId -> { v, exp }
+
 export async function getAccess(user) {
+  const hit = accessCache.get(user.id);
+  if (hit && hit.exp > Date.now()) return hit.v;
+
   const isAdm = isAdmin(user);
   let row = await readRow(user.id);
   if (!row && !isAdm) row = await createInitialRow(user);
 
   const live = !!row && row.status === 'active' && !!row.current_period_end &&
                new Date(row.current_period_end) > new Date();
-  return {
+  const result = {
     admin: isAdm,
     active: isAdm || live,
     source: row ? row.source : null,
     expires: row ? row.current_period_end : null,
     row,
   };
+
+  // 只快取「有效」的結果：剛兌換序號 / 付款完成時不會被舊的「未開通」卡住
+  if (result.active) {
+    const end = row && row.current_period_end ? new Date(row.current_period_end).getTime() : Infinity;
+    const exp = Math.min(Date.now() + ACCESS_TTL, end);
+    if (accessCache.size >= 5000) accessCache.clear();
+    accessCache.set(user.id, { v: result, exp });
+  }
+  return result;
 }
 
 export async function isSubscribed(user) {
@@ -177,13 +227,13 @@ export async function isSubscribed(user) {
  * 之後每次呼叫 /api/quote 都會檢查該裝置是否仍有效。管理員帳號不受限制。
  */
 const ONLINE_MS = 5 * 60 * 1000;   // 超過 5 分鐘沒有任何請求就視為離線，不佔名額
-const TOUCH_MS = 60 * 1000;        // last_seen 最多每 60 秒更新一次，減少寫入
-const OK_CACHE_MS = 15 * 1000;     // 通過檢查的結果快取 15 秒，避免每次報價都查資料庫
+const TOUCH_MS = 120 * 1000;       // last_seen 最多每 120 秒更新一次，減少寫入（仍小於 ONLINE_MS）
+const OK_CACHE_MS = 30 * 1000;     // 通過檢查的結果快取 30 秒，避免每次報價都查資料庫
 const okCache = new Map();         // "user|device" -> 快取到期時間
 let policyCache = { at: 0, v: { mode: 'off', limit: 2 } };
 
 async function getDevicePolicy() {
-  if (Date.now() - policyCache.at < 15000) return policyCache.v;
+  if (Date.now() - policyCache.at < 60000) return policyCache.v;
   const { data } = await admin.from('settings').select('key,value').in('key', ['device_mode', 'device_limit']);
   const m = Object.fromEntries((data || []).map(r => [r.key, r.value]));
   const mode = (m.device_mode === 'single' || m.device_mode === 'limit') ? m.device_mode : 'off';
@@ -218,10 +268,16 @@ async function touchPresence(user, req) {
   const id = String(req.headers['x-device-id'] || '');
   if (!DEVICE_ID_RE.test(id)) return;
   const ck = user.id + '|' + id, now = Date.now();
-  if ((presence.get(ck) || 0) > now - TOUCH_MS) return;
+  const prev = presence.get(ck) || 0;
+  if (prev > now - TOUCH_MS) return;
   if (presence.size > 5000) presence.clear();
   presence.set(ck, now);
   try {
+    // 這個實體 5 分鐘內才寫過 → 仍是同一段連續在線，直接 update，省掉一次 select
+    if (prev && now - prev <= ONLINE_MS) {
+      await writeDevice({ user_id: user.id, device_id: id, last_seen: new Date(now).toISOString() }, false);
+      return;
+    }
     const { data: row } = await admin.from('devices').select('last_seen')
       .eq('user_id', user.id).eq('device_id', id).maybeSingle();
     const seen = row ? new Date(row.last_seen).getTime() : 0;

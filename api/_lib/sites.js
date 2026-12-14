@@ -7,6 +7,7 @@ const DEFAULT_SITES = [
   'https://mytx2sys.vercel.app',
   'https://mytx3sys.vercel.app',
   'https://mytx4sys.vercel.app',
+  'https://mytx5sys.vercel.app',
 ];
 
 export function normSite(v) {
@@ -22,7 +23,7 @@ export const SITES = (() => {
   return [...new Set(list.length ? list : DEFAULT_SITES)];
 })();
 
-/* 後台「網站導向」與「全站公告」目前的設定，快取 10 秒，減少讀資料庫
+/* 後台「網站導向」與「全站公告」目前的設定，快取 30 秒，減少讀資料庫
  *   to = 指定網站（沒有 → null）、notice = 導向公告、announce = 全站公告 { id, text }（沒有 → null） */
 export const NOTICE_MAX = 500;
 // 全站公告 mode：off 不顯示、admin 只給管理員（測試）、all 所有會員
@@ -104,7 +105,7 @@ export function maintNow(mt, nowMs = Date.now()) {
 }
 let cache = { at: 0, to: null, notice: '', announce: null, announceAdmin: null, marquee: null, marqueeAdmin: null, maintRaw: null };
 export async function siteConfig(db, fresh) {
-  if (fresh || Date.now() - cache.at > 10000) {
+  if (fresh || Date.now() - cache.at > 30000) {
     try {
       const { data, error } = await db.from('settings').select('key,value').in('key', ['redirect_to', 'redirect_notice', 'announce', 'marquee', 'maintenance']);
       if (!error) {

@@ -616,7 +616,7 @@ html[data-theme="light"] img, html[data-theme="light"] video { filter:invert(1) 
 
     setInterval(() => {
       const now = Date.now();
-      if (now - lastQuoteSuccessTime > 6000) {
+      if (!document.hidden && now - lastQuoteSuccessTime > 6000) {
         setConnectionStatus('delayed');
       }
     }, 1000);
@@ -785,6 +785,7 @@ html[data-theme="light"] img, html[data-theme="light"] video { filter:invert(1) 
     }
 
     async function fetchRealtimeQuotes() {
+      if (document.hidden) return;   // 分頁在背景（切走 / 鎖屏）就不抓報價，減少後端與資料庫請求
       const allItems = getAllWatchlistItems();
       if (allItems.length === 0 || currentCandles.length === 0) return;
       const codes = ['TX-1'];
@@ -902,6 +903,10 @@ html[data-theme="light"] img, html[data-theme="light"] video { filter:invert(1) 
 
       fetchRealtimeQuotes();
       setInterval(fetchRealtimeQuotes, 2000);
+      // 回到前景：先重設計時，立刻補抓一次（避免剛切回來就跳「報價連線延遲」）
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) { lastQuoteSuccessTime = Date.now(); fetchRealtimeQuotes(); }
+      });
 
       document.querySelectorAll('.tf-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -1537,7 +1542,7 @@ html[data-theme="light"] img, html[data-theme="light"] video { filter:invert(1) 
           if (v) { lastSig = ''; requestAnimationFrame(() => { sync(); refresh(true); }); }
         }
         setInterval(() => refresh(false), 600);
-        setInterval(() => refresh(true), def.refreshMs || 15000);
+        setInterval(() => { if (!document.hidden) refresh(true); }, def.refreshMs || 15000);
         window.__indRefreshers.push(() => refresh(true));
         setOn(indShow(id));
       }
