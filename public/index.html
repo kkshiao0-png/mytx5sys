@@ -218,35 +218,12 @@ window.__siteCheck = siteRedirect();             // 最先執行，不等其他�
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/dist/umd/supabase.js"></script>
 <script>
-// 動態從 /api/config 取得 Vercel 環境變數中的 SUPABASE_URL 與 SUPABASE_ANON_KEY（不寫死在前端）
-let sb = null;
-let siteConfigPromise = null;
+// ▼▼ 只填「公開」的 URL 與 anon key（Supabase → Project Settings → API）。service_role key 絕對不能放這裡 ▼▼
+const SUPABASE_URL = 'https://ooqjmxtpvsyklxvshaey.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_dbKU3-mz9-8rE2xum7hCdQ_lHP1gJBb';
+// ▲▲
 
-function getSiteConfig() {
-  if (!siteConfigPromise) {
-    siteConfigPromise = fetch('/api/config', { cache: 'no-store' })
-      .then(r => {
-        if (!r.ok) throw new Error('config HTTP ' + r.status);
-        return r.json();
-      })
-      .catch(err => {
-        siteConfigPromise = null;
-        throw err;
-      });
-  }
-  return siteConfigPromise;
-}
-
-async function ensureSupabase() {
-  if (sb) return sb;
-  const cfg = await getSiteConfig();
-  if (!cfg || !cfg.url || !cfg.key) {
-    throw new Error('缺少 Supabase 設定（請確認 Vercel 環境變數 SUPABASE_URL 與 SUPABASE_ANON_KEY）');
-  }
-  sb = supabase.createClient(cfg.url, cfg.key);
-  return sb;
-}
-
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 
 // 這個瀏覽器的裝置代號（同一個瀏覽器的多個分頁共用同一個）；後台設定裝置限制時用來辨識裝置
@@ -272,8 +249,7 @@ function show(name) {
 }
 
 async function token() {
-  const client = await ensureSupabase();
-  const { data } = await client.auth.getSession();
+  const { data } = await sb.auth.getSession();
   return data.session ? data.session.access_token : null;
 }
 
@@ -311,10 +287,7 @@ async function doLogout() {
     const t = await token();
     if (t) await fetch('/api/device', { method: 'DELETE', headers: { Authorization: 'Bearer ' + t, 'X-Device-Id': DEVICE_ID } });
   } catch (e) {}
-  try {
-    const client = await ensureSupabase();
-    await client.auth.signOut({ scope: 'local' });
-  } catch (e) {}
+  await sb.auth.signOut({ scope: 'local' });
   show('login');
 }
 
@@ -365,15 +338,7 @@ async function boot() {
   const paid = new URLSearchParams(location.search).get('paid') === '1';
   if (paid) history.replaceState(null, '', location.pathname);
 
-  let client;
-  try {
-    client = await ensureSupabase();
-  } catch (e) {
-    $('loginMsg').textContent = '系統設定載入失敗，請重新整理頁面後再試。';
-    return show('login');
-  }
-
-  const { data } = await client.auth.getSession();
+  const { data } = await sb.auth.getSession();
   const mt = window.__siteInfo && window.__siteInfo.maintenance;
   if (!data.session) return mt ? showMaint(mt.text, '', mt.until) : show('login');   // 維護中：還沒登入的人先看到維護畫面
   if (stayWanted() && await siteRedirect(data.session.access_token)) return;   // 用 ?stay=1 的人登入後再確認是不是管理員
@@ -408,7 +373,7 @@ async function boot() {
     $('acctBlocked').textContent = data.session.user.email || '';
     return show('blocked');
   }
-  if (state === 'login') { await client.auth.signOut({ scope: 'local' }); return show('login'); }
+  if (state === 'login') { await sb.auth.signOut({ scope: 'local' }); return show('login'); }
   $('loginMsg').textContent = '系統暫時無法使用，請稍後再試。';
   show('login');
 }
@@ -431,15 +396,7 @@ function loadScript(src) {
 async function onGoogleCredential(resp) {
   $('loginMsg').textContent = '';
   $('loadingText').textContent = '登入中…'; show('loading');
-  let client;
-  try {
-    client = await ensureSupabase();
-  } catch (e) {
-    show('login');
-    $('loginMsg').textContent = '系統設定載入失敗，請重新整理後再試。';
-    return;
-  }
-  const { error } = await client.auth.signInWithIdToken({ provider:'google', token:resp.credential, nonce:gsiNonce });
+  const { error } = await sb.auth.signInWithIdToken({ provider:'google', token:resp.credential, nonce:gsiNonce });
   if (error) {
     show('login');
     $('loginMsg').textContent = '登入失敗：' + error.message + '（可改按下方「其他方式登入」）';
@@ -451,7 +408,7 @@ async function onGoogleCredential(resp) {
 async function setupGoogleButton(retry) {
   try {
     if (!retry) {
-      const cfg = await getSiteConfig();
+      const cfg = await fetch('/api/config', { cache:'no-store' }).then(r => r.json());
       if (!cfg || !cfg.googleClientId) return;     // 沒設定 → 維持原本的登入按鈕
       window.__gcid = cfg.googleClientId;
       await Promise.race([
@@ -483,20 +440,15 @@ async function setupGoogleButton(retry) {
   }
 }
 $('btnAltLogin').addEventListener('click', () => $('btnLogin').click());
+setupGoogleButton();
 
 $('btnLogin').addEventListener('click', async () => {
   $('btnLogin').disabled = true;
-  try {
-    const client = await ensureSupabase();
-    const { error } = await client.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: location.origin + '/' }
-    });
-    if (error) { $('loginMsg').textContent = '登入失敗：' + error.message; $('btnLogin').disabled = false; }
-  } catch (e) {
-    $('loginMsg').textContent = '系統設定載入失敗，請重新整理後再試。';
-    $('btnLogin').disabled = false;
-  }
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + '/' }
+  });
+  if (error) { $('loginMsg').textContent = '登入失敗：' + error.message; $('btnLogin').disabled = false; }
 });
 
 $('btnLogout').addEventListener('click', doLogout);
@@ -571,14 +523,13 @@ $('redeemForm').addEventListener('submit', async ev => {
   if (!code) { msg.textContent = '請輸入' + REDEEM[redeemMode].label; return; }
   btn.disabled = true;
   try {
-    const client = await ensureSupabase();
     const t = await token();
     const r = await fetch(isOrder ? '/api/redeem-order' : '/api/redeem', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
       body: JSON.stringify(isOrder ? { orderNo: code } : { code })
     });
-    if (r.status === 401) { await client.auth.signOut({ scope: 'local' }); return show('login'); }
+    if (r.status === 401) { await sb.auth.signOut({ scope: 'local' }); return show('login'); }
     if (r.ok) {
       $('codeInput').value = '';
       $('loadingText').textContent = '兌換成功，開啟中…';
@@ -606,7 +557,6 @@ $('redeemForm').addEventListener('submit', async ev => {
   btn.disabled = false;
 });
 
-setupGoogleButton();
 boot();
 </script>
 </body>
