@@ -834,12 +834,15 @@ function usageBlock(s) {
 }
 
 // 展開帳號時顯示的開通紀錄
+// 開通紀錄最多列出最近 3 筆（標籤上的次數仍是全部；搜尋序號也會比對全部紀錄）
+const REC_SHOW = 3;
+const recTitle = n => n > REC_SHOW ? '開通紀錄（共 ' + n + ' 筆・顯示最近 ' + REC_SHOW + ' 筆）' : '開通紀錄';
 function recBlock(s) {
   const recs = redeemRecords(s);
   if (!recs.length) return null;
   const box = mk('div', 'recs');
-  box.appendChild(mk('div', 'rt', '開通紀錄'));
-  recs.forEach(r => {
+  box.appendChild(mk('div', 'rt', recTitle(recs.length)));
+  recs.slice(0, REC_SHOW).forEach(r => {
     const l = mk('div', 'rl'), inf = mk('div', 'rinfo');
     const k = mk('div'); k.appendChild(mk('span', 'rm', r.kind + ' ')); k.appendChild(mk('span', 'rk', r.key));
     inf.appendChild(k); inf.appendChild(mk('div', 'rm', r.meta));
@@ -859,8 +862,8 @@ function closePop() {
 function openPop(b, recs) {
   closePop();
   const p = mk('div'); p.id = 'ipop'; p.setAttribute('role', 'tooltip');
-  p.appendChild(mk('div', 'it', '開通紀錄'));
-  recs.forEach(r => {
+  p.appendChild(mk('div', 'it', recTitle(recs.length)));
+  recs.slice(0, REC_SHOW).forEach(r => {
     const l = mk('div', 'il');
     const k = mk('div'); k.appendChild(mk('span', 'im', r.kind + ' ')); k.appendChild(mk('span', 'ik', r.key));
     l.appendChild(k); l.appendChild(mk('div', 'im', r.meta));
