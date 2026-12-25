@@ -349,6 +349,8 @@ body .inner {padding:10px 12px 12px; gap:8px;}
     #vD table.tinv td:nth-child(4) { grid-row:2; grid-column:2; color:var(--muted); font-size:12px; justify-self:end; }
     #vD table.tinv td:nth-child(5) { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; }
   }
+  .bb-custom { display:inline-flex; align-items:center; gap:4px; font-size:13px; color:var(--muted); white-space:nowrap; }
+  .bb-custom input { width:64px; text-align:center; padding:4px 6px; }
 </style>
 </head>
 <body>
@@ -383,6 +385,8 @@ body .inner {padding:10px 12px 12px; gap:8px;}
         <button type="button" class="btn small" data-add="30">+30</button>
         <button type="button" class="btn small" data-add="90">+90</button>
         <button type="button" class="btn small" data-add="365">+365</button>
+        <span class="bb-custom">+<input type="number" id="bbDays" min="1" max="3650" step="1" inputmode="numeric" placeholder="天數" aria-label="自訂延長天數">天
+          <button type="button" class="btn small" id="bbAddDays">加</button></span>
         <span class="note" style="margin-left:8px">到期日</span>
         <input type="date" id="bbDate" aria-label="指定到期日" style="width:150px">
         <button type="button" class="btn small" id="bbSetDate">套用</button>
@@ -577,18 +581,6 @@ body .inner {padding:10px 12px 12px; gap:8px;}
             <p class="note" id="schState"></p>
           </div>
           <p class="note">維護中會員停用、不耗用量；管理員照常使用。手動與排程任一生效即維護。</p>
-        </section>
-
-        <!-- 帳號權限 匯出 / 匯入 -->
-        <section class="scard wide" id="mvBox">
-          <div class="shead"><span class="stitle">📦 帳號權限 匯出 / 匯入</span></div>
-          <p class="note">匯出：把目前「有效」會員的帳號、來源、到期日存成檔案（已過期、已停用的不會匯出）。匯入：在另一個網站的後台選擇該檔案，先預覽、再確認。已登入過的帳號直接更新到期日，還沒登入過的建立預先授權，第一次用 Google 登入就自動開通。只會延長，不會縮短或覆蓋較長的期限，所以可以重複匯入。</p>
-          <div class="sact">
-            <button id="btnExport" class="btn gold" type="button">匯出帳號</button>
-            <button id="btnImport" class="btn" type="button">選擇檔案匯入…</button>
-            <input id="fImport" type="file" accept="application/json,.json" hidden>
-          </div>
-          <div id="impOut"></div>
         </section>
 
         <!-- 全站公告 -->
@@ -1913,6 +1905,15 @@ $('bulkBar').querySelectorAll('[data-add]').forEach(b => b.addEventListener('cli
   runBulk('加 ' + d + ' 天', email => ({ action:'grant', email, days:d }),
     { note:'還有效的帳號從目前到期日往後加；已過期或未開通的從今天起算。停用中的帳號會一併恢復啟用。' });
 }));
+// 自訂天數（1～3650 天），按 Enter 也可以
+function bbAddCustom() {
+  const d = parseInt($('bbDays').value, 10);
+  if (!(d >= 1 && d <= 3650)) { toast('請輸入 1～3650 天', true); $('bbDays').focus(); return; }
+  runBulk('加 ' + d + ' 天', email => ({ action:'grant', email, days:d }),
+    { note:'還有效的帳號從目前到期日往後加；已過期或未開通的從今天起算。停用中的帳號會一併恢復啟用。' });
+}
+$('bbAddDays').addEventListener('click', bbAddCustom);
+$('bbDays').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); bbAddCustom(); } });
 $('bbSetDate').addEventListener('click', () => {
   const d = $('bbDate').value;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('請先選擇到期日', true);
@@ -2305,76 +2306,6 @@ $('tabs').addEventListener('keydown', e => {
   const i = TABS.indexOf(tab), n = TABS[(i + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length];
   setTab(n); const b = document.querySelector('#tabs button[data-t="' + n + '"]'); if (b) b.focus();
 });
-
-/* 帳號權限匯出 / 匯入 */
-(function () {
-  const bExp = $('btnExport'), bImp = $('btnImport'), fIn = $('fImport'), out = $('impOut');
-  const LBL = { updated: '更新到期日', invited: '建立預先授權', skipped: '略過', bad: '失敗' };
-
-  bExp.addEventListener('click', async () => {
-    bExp.disabled = true;
-    try {
-      const d = await api('POST', { action: 'export_accounts' });
-      const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'accounts-' + new Date().toISOString().slice(0, 10) + '.json';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      const sk = d.skipped || {};
-      toast('已匯出 ' + d.accounts.length + ' 個帳號（略過：已過期 ' + (sk.expired || 0) + '、已停用 ' + (sk.inactive || 0) + '）');
-    } catch (e) { toast('匯出失敗：' + e.message, true); }
-    bExp.disabled = false;
-  });
-
-  async function run(list, dry, label) {
-    const all = [];
-    for (let i = 0; i < list.length; i += 200) {
-      out.textContent = label + '… ' + Math.min(i + 200, list.length) + ' / ' + list.length;
-      const r = await api('POST', { action: 'import_accounts', accounts: list.slice(i, i + 200), dry });
-      all.push(...(r.results || []));
-    }
-    return all;
-  }
-
-  function render(all, dry, list) {
-    out.replaceChildren();
-    const c = {}; all.forEach(r => { c[r.status] = (c[r.status] || 0) + 1; });
-    const head = mk('p', 'note');
-    head.textContent = (dry ? '預覽（尚未寫入）：' : '匯入完成：') +
-      ['updated', 'invited', 'skipped', 'bad'].map(k => LBL[k] + ' ' + (c[k] || 0)).join('、');
-    out.appendChild(head);
-    const rest = all.filter(r => r.status === 'skipped' || r.status === 'bad');
-    rest.slice(0, 30).forEach(r => {
-      const d = mk('div', 'note'); d.textContent = r.email + '：' + (r.msg || LBL[r.status]); out.appendChild(d);
-    });
-    if (rest.length > 30) { const d = mk('div', 'note'); d.textContent = '…還有 ' + (rest.length - 30) + ' 筆略過 / 失敗'; out.appendChild(d); }
-    const n = (c.updated || 0) + (c.invited || 0);
-    if (dry && n > 0) {
-      const go = btn('確認匯入 ' + n + ' 筆', async () => {
-        go.disabled = true;
-        try {
-          const res = await run(list, false, '匯入中');
-          render(res, false, list);
-          toast('匯入完成'); await load();
-        } catch (e) { out.textContent = ''; toast('匯入失敗：' + e.message, true); }
-      }, 'gold');
-      out.appendChild(go);
-    }
-  }
-
-  bImp.addEventListener('click', () => { fIn.value = ''; fIn.click(); });
-  fIn.addEventListener('change', async () => {
-    const f = fIn.files && fIn.files[0];
-    if (!f) return;
-    try {
-      const j = JSON.parse(await f.text());
-      const list = Array.isArray(j) ? j : (j && j.accounts);
-      if (!Array.isArray(list) || !list.length) throw new Error('檔案內沒有帳號資料');
-      render(await run(list, true, '預覽中'), true, list);
-    } catch (e) { out.textContent = ''; toast('讀取失敗：' + e.message, true); }
-  });
-})();
 
 $('selView').addEventListener('change', () => {
   view = $('selView').value === 'detail' ? 'detail' : 'simple'; savePref('adminView', view);

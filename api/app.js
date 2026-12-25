@@ -98,7 +98,63 @@ function authSnippet() {
     b.style.cssText = 'padding:11px 28px;border-radius:10px;border:1px solid #d9b05a;background:#d9b05a;color:#1b1608;font:inherit;font-size:15px;font-weight:800;cursor:pointer';
     b.onclick = function () { location.reload(); };
     var n = document.createElement('div'); n.textContent = '維護結束後頁面會自動恢復'; n.style.cssText = 'font-size:12px;color:#6f7b90;margin-top:14px';
-    box.appendChild(ic); box.appendChild(h); box.appendChild(t); box.appendChild(cd); box.appendChild(b); box.appendChild(n);
+    // 維護中仍可兌換序號延長使用期限（兌換 API 不受維護限制）
+    var rf = document.createElement('form'); rf.autocomplete = 'off';
+    rf.style.cssText = 'display:flex;gap:8px;margin-top:10px';
+    var ri = document.createElement('input'); ri.type = 'text'; ri.maxLength = 24; ri.placeholder = '已有序號？輸入延長期限'; ri.setAttribute('aria-label', '序號');
+    ri.setAttribute('autocapitalize', 'characters'); ri.spellcheck = false;
+    ri.style.cssText = 'flex:1;min-width:0;background:#0e1521;color:#e8ebf1;border:1px solid #2a3547;border-radius:10px;padding:11px 12px;font:inherit;font-size:15px;letter-spacing:.06em;text-transform:uppercase';
+    var rb = document.createElement('button'); rb.type = 'submit'; rb.textContent = '兌換';
+    rb.style.cssText = 'flex:none;padding:11px 18px;border-radius:10px;border:1px solid #d9b05a;background:transparent;color:#f5d58a;font:inherit;font-size:15px;font-weight:700;cursor:pointer';
+    var rm = document.createElement('div'); rm.style.cssText = 'font-size:13px;line-height:1.6;margin-top:8px;min-height:1em;color:#e5484d;text-align:left';
+    rf.appendChild(ri); rf.appendChild(rb);
+    ri.addEventListener('input', function () { ri.value = ri.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); });
+    rf.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var code = ri.value.trim(); rm.style.color = '#e5484d'; rm.textContent = '';
+      if (!code) { rm.textContent = '請輸入序號'; return; }
+      rb.disabled = true;
+      try {
+        var ss = (await window.__SB.auth.getSession()).data.session;
+        var r = await rawFetch('/api/redeem', { method: 'POST', headers: { Authorization: 'Bearer ' + (ss ? ss.access_token : ''), 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) });
+        var j = {}; try { j = await r.json(); } catch (e) {}
+        if (r.ok) {
+          ri.value = ''; rm.style.color = '#3ecf8e';
+          var exp = j.expires ? new Date(j.expires).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' }) : '';
+          rm.textContent = '兌換成功！已延長 ' + j.days + ' 天' + (exp ? '，使用期限至 ' + exp : '') + '。維護結束後即可使用。';
+          if (j.expires && window.__maintSetSub) window.__maintSetSub(j.expires, true);
+        } else {
+          rm.textContent = r.status === 400 ? '序號格式不正確，請確認後再輸入。' : r.status === 404 ? '序號不存在或已被使用。'
+            : r.status === 429 ? '嘗試次數過多，請 10 分鐘後再試。' : r.status === 401 ? '登入已過期，請按「重新檢查」後再試。' : '兌換失敗，請稍後再試。';
+        }
+      } catch (e) { rm.textContent = '兌換失敗，請稍後再試。'; }
+      rb.disabled = false;
+    });
+    // 使用期限（/api/me 只需登入，不受維護限制）
+    var sb2 = document.createElement('div');
+    sb2.style.cssText = 'margin-top:20px;padding:10px 12px;border:1px solid #2a3547;border-radius:10px;background:#0e1521;font-size:14px;color:#8a96ab';
+    sb2.textContent = '使用期限：讀取中…';
+    var subText = function (expires) {
+      if (!expires) return '使用期限：尚未開通';
+      var end = new Date(expires), left = Math.ceil((end - Date.now()) / 86400000);
+      var d = end.toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' });
+      if (end.getFullYear() >= 2100) return '使用期限：無期限';
+      return left > 0 ? '使用期限：' + d + '（剩 ' + left + ' 天）' : '使用期限：已於 ' + d + ' 到期';
+    };
+    var setSub = function (expires, flash) {
+      sb2.textContent = subText(expires);
+      sb2.style.color = expires && new Date(expires) > new Date() ? '#e8ebf1' : '#e5484d';
+      if (flash) { sb2.style.borderColor = '#3ecf8e'; setTimeout(function () { sb2.style.borderColor = '#2a3547'; }, 2500); }
+    };
+    (async function () {
+      try {
+        var ss0 = (await window.__SB.auth.getSession()).data.session;
+        var r0 = await rawFetch('/api/me', { headers: { Authorization: 'Bearer ' + (ss0 ? ss0.access_token : '') }, cache: 'no-store' });
+        setSub((await r0.json()).expires);
+      } catch (e) { sb2.textContent = '使用期限：讀取失敗'; }
+    })();
+    window.__maintSetSub = setSub;
+    box.appendChild(ic); box.appendChild(h); box.appendChild(t); box.appendChild(cd); box.appendChild(b); box.appendChild(sb2); box.appendChild(rf); box.appendChild(rm); box.appendChild(n);
     el.appendChild(box); document.body.appendChild(el);
     // 距離恢復運作的倒數（排程維護才有；手動維護不知道何時結束就不顯示）
     var tick = function () {

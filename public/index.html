@@ -120,8 +120,18 @@
     <div id="maintCd" hidden style="font-size:clamp(18px, 5.6vw, 26px);font-weight:800;color:#f5d58a;font-variant-numeric:tabular-nums;letter-spacing:1px;margin-top:10px"></div>
     <div style="height:18px"></div>
     <button class="btn btn-gold" id="btnMaintRetry" type="button">重新檢查</button>
+    <!-- 維護中仍可兌換序號延長期限（已登入才顯示） -->
+    <div id="maintRedeem" hidden style="text-align:left">
+      <div id="maintSub" style="margin-top:18px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0e1521;font-size:14px;text-align:center"></div>
+      <div class="or">已有序號？輸入延長使用期限</div>
+      <form class="redeem" id="maintRedeemForm" autocomplete="off">
+        <input id="maintCode" type="text" inputmode="text" maxlength="24" placeholder="輸入序號" aria-label="序號" autocapitalize="characters" spellcheck="false">
+        <button class="btn btn-line" id="btnMaintRedeem" type="submit">兌換</button>
+      </form>
+      <p class="msg" id="maintCodeMsg" role="alert"></p>
+    </div>
     <p class="account" id="maintAcct" hidden><span id="acctMaint"></span><button class="link" id="btnLogoutMaint" type="button">登出</button></p>
-    <button class="link alt-login" id="btnMaintAdmin" type="button">管理員登入</button>
+    <button class="link alt-login" id="btnMaintAdmin" type="button">登入（兌換序號／管理員）</button>
   </section>
 
   <!-- 裝置限制：此帳號同時在線的裝置已達上限 -->
@@ -314,6 +324,8 @@ function showMaint(text, email, until) {
     (until ? '\n\n預計恢復時間：' + __fmtTW(until) : '');
   $('maintAcct').hidden = !email; $('acctMaint').textContent = email || '';
   $('btnMaintAdmin').hidden = !!email;
+  $('maintRedeem').hidden = !email || email === ' ';               // 已登入的會員可以在維護中兌換序號
+  if (!$('maintRedeem').hidden) loadMaintSub();
   show('maint');
   // 距離恢復運作的倒數（排程維護才有）
   clearInterval(maintCdTimer);
@@ -554,6 +566,68 @@ $('redeemForm').addEventListener('submit', async ev => {
   } catch (e) {
     msg.textContent = '兌換失敗，請稍後再試。';
   }
+  btn.disabled = false;
+});
+
+// ===== 維護畫面顯示「使用期限」（/api/me 只需登入，不受維護限制） =====
+function subText(expires) {
+  if (!expires) return '使用期限：尚未開通';
+  const end = new Date(expires), left = Math.ceil((end - Date.now()) / 86400000);
+  const d = end.toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' });
+  if (end.getFullYear() >= 2100) return '使用期限：無期限';
+  return left > 0 ? '使用期限：' + d + '（剩 ' + left + ' 天）' : '使用期限：已於 ' + d + ' 到期';
+}
+function setMaintSub(expires, flash) {
+  const el = $('maintSub'); el.textContent = subText(expires);
+  const live = expires && new Date(expires) > new Date();
+  el.style.color = live ? 'var(--text)' : '#e5484d';
+  if (flash) { el.style.borderColor = '#3ecf8e'; setTimeout(() => { el.style.borderColor = ''; }, 2500); }
+}
+async function loadMaintSub() {
+  $('maintSub').textContent = '使用期限：讀取中…'; $('maintSub').style.color = 'var(--muted)';
+  try {
+    const t = await token();
+    const r = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' });
+    const j = await r.json();
+    setMaintSub(j.expires);
+  } catch (e) { $('maintSub').textContent = '使用期限：讀取失敗'; }
+}
+
+// ===== 維護中兌換序號：只延長期限，不需等維護結束（兌換 API 不受維護限制） =====
+$('maintCode').addEventListener('input', e => {
+  const el = e.target, pos = el.selectionStart, before = el.value.length;
+  el.value = REDEEM.code.clean(el.value);
+  const p = Math.max(0, pos - (before - el.value.length));
+  try { el.setSelectionRange(p, p); } catch (err) {}
+});
+$('maintRedeemForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const btn = $('btnMaintRedeem'), msg = $('maintCodeMsg'), code = $('maintCode').value.trim();
+  msg.className = 'msg'; msg.textContent = ''; msg.style.color = '';
+  if (!code) { msg.textContent = '請輸入序號'; return; }
+  btn.disabled = true;
+  try {
+    const t = await token();
+    const r = await fetch('/api/redeem', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    if (r.status === 401) { await sb.auth.signOut({ scope: 'local' }); return show('login'); }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      $('maintCode').value = '';
+      msg.className = 'msg ok'; msg.style.color = '#3ecf8e';
+      const exp = j.expires ? new Date(j.expires).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' }) : '';
+      msg.textContent = '兌換成功！已延長 ' + j.days + ' 天' + (exp ? '，使用期限至 ' + exp : '') + '。維護結束後即可使用。';
+      if (j.expires) setMaintSub(j.expires, true);                  // 期限馬上更新
+    } else {
+      msg.textContent = r.status === 400 ? '序號格式不正確，請確認後再輸入。'
+        : r.status === 404 ? '序號不存在或已被使用。'
+        : r.status === 429 ? '嘗試次數過多，請 10 分鐘後再試。'
+        : '兌換失敗，請稍後再試。';
+    }
+  } catch (e) { msg.textContent = '兌換失敗，請稍後再試。'; }
   btn.disabled = false;
 });
 
